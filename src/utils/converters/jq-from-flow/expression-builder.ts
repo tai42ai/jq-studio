@@ -13,11 +13,6 @@ import { edgeTargetNode } from './utils/validators';
 /**
  * Builds the main expression chain starting from the Start node's "flow" handle.
  *
- * The chain is joined one part per line: expressions piped with `| `, Comment
- * nodes as `# text` lines. A binding the chain ends on is closed with `| $name`
- * so the chain yields the value it binds; a chain of nothing but Comment nodes
- * has no expression to emit and is rejected.
- *
  * @param startNode - The Start node
  * @param context - Conversion context
  * @returns The main jq expression string
