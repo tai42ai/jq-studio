@@ -4,6 +4,9 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    cooldown:
+      default-days: 3
+    rebase-strategy: disabled
     # Moves with the shared lints' own update, never alone.
     ignore:
       - dependency-name: tai42ai/tai42-lint
@@ -15,6 +18,10 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    cooldown:
+      default-days: 3
+      semver-major-days: 7
+    rebase-strategy: disabled
     # Move together with the shared lints' own update, never alone.
     ignore:
       - dependency-name: '@tai42/lint'
@@ -33,6 +40,10 @@ updates:
     directory: /e2e
     schedule:
       interval: weekly
+    cooldown:
+      default-days: 3
+      semver-major-days: 7
+    rebase-strategy: disabled
     # Move together with the shared lints' own update, never alone.
     ignore:
       - dependency-name: '@tai42/lint'
