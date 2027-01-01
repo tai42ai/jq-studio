@@ -6,11 +6,11 @@ import { JQHandleIdPrefix, ValueType } from '../../../../enums';
 import { type JQNode, type JQValueData } from '../../../../types';
 import { compilePathSegments } from '../../../path-segments';
 import { escapeJqString } from '../../jq-string';
-import { asTerm } from '../expression-builder';
 import { type ConversionContext } from '../types';
 import { formatArray, formatObject } from '../utils/formatter';
+import { asTerm } from '../utils/term-wrapper';
 import { edgeTargetNode } from '../utils/validators';
-import { buildBranchChainExpression, type NodeExpressionFn } from './branch-chain-builder';
+import { buildBranchChainExpression, type NodeExpressionFn } from './chain-builder';
 
 /**
  * Generates a jq expression for a Value node.

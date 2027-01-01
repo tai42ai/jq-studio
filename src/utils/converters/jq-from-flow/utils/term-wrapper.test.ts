@@ -1,7 +1,7 @@
 // @vitest-environment node
 /**
- * @fileoverview Tests for the expression builder's wrapping rule and the guard on
- * a chain expression's first line.
+ * @fileoverview Tests for the wrapping rule and the guard on a chain expression's
+ * first line.
  *
  * `joinExpressionParts` rejects a chain of comments only wherever a chain is
  * built, so no expression reaching `firstExpressionLine` is made of comments —
@@ -22,7 +22,7 @@
 
 import { describe, expect, it } from 'vitest';
 
-import { JQHandleIdPrefix, ValueType } from '../../../enums';
+import { JQHandleIdPrefix, ValueType } from '../../../../enums';
 import {
   createChainEdge,
   createCommentNode,
@@ -35,9 +35,9 @@ import {
   createStringNode,
   createValueNode,
   execJq,
-} from '../test-helpers';
-import { asTerm, firstExpressionLine } from './expression-builder';
-import { convertFlowToJQ } from './index';
+} from '../../test-helpers';
+import { convertFlowToJQ } from '../index';
+import { asTerm, firstExpressionLine } from './term-wrapper';
 
 /** `.a` as an unnamed Value node, so it contributes no `as $var` binding. */
 const fieldA = (id: string) =>

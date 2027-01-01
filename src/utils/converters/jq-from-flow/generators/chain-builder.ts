@@ -1,71 +1,93 @@
 /**
- * @fileoverview Shared branch chain expression builder.
- *
- * Builds piped expression chains by following bottom-handle edges from an entry node.
- * Used by the Condition, TryCatch and Value generators.
+ * @fileoverview Chain expression builder.
  */
 
 import { JQHandleIdPrefix, JQNodeType } from '../../../../enums';
 import { type JQEdge, type JQNode } from '../../../../types';
-import {
-  closeOpenBinding,
-  commentParts,
-  type ExpressionPart,
-  joinExpressionParts,
-  nextChainNode,
-  type OpenBinding,
-  pushChainPart,
-} from '../expression-builder';
 import { type ConversionContext } from '../types';
 import { classifyEdge } from '../utils/edge-classifier';
+import { commentParts, type ExpressionPart, joinExpressionParts } from '../utils/expression-parts';
 import { findOutermostOperator, findPipeChainEnd } from '../utils/operator-resolver';
+import { edgeTargetNode, enterChainNode, validateVariableName } from '../utils/validators';
 import { shouldCreateVariable } from '../utils/variable-checker';
 
-/** Signature of the recursive node generator the generators receive as an argument. */
 export type NodeExpressionFn = (
   node: JQNode,
   context: ConversionContext,
   indent?: number,
 ) => string;
 
+/** A `<expr> as $name` part with nothing after it, which jq rejects. */
+interface OpenBinding {
+  part: ExpressionPart;
+  /** Without the `$`. */
+  varName: string;
+}
+
 /**
- * Builds a piped expression chain starting from a branch entry node.
- * Follows bottom-handle edges to traverse the full sub-flow chain.
+ * What follows `<expr> as $name` runs on the input of `<expr>`, not on its value;
+ * `pipeAfterDeclare` pipes the value on.
  *
- * For each node in the chain:
- * - A Comment node contributes one comment part per non-blank line of its text
- *   and never calls nodeExpressionFn.
- * - A node with operator-handle edges contributes the outermost operator's
- *   expression instead of its own, and the next bottom-handle hop is taken from
- *   `findPipeChainEnd` instead of from the node directly — that walks past the
- *   pipe-chain nodes feeding the operands, and returns the node itself when the
- *   node is named or when its bottom edge comes after its operator edges.
- * - A node that creates a variable contributes `<expr> as $name`, with `| $name`
- *   appended when `pipeAfterDeclare` is set or when the chain ends on the binding.
- * - Every other node contributes exactly what nodeExpressionFn returns for it.
- *
- * Parts are joined inline: expressions separated by ` | `, comment parts rendered
- * as `# text` without a pipe. A `# text` part runs to the end of its line, so the
- * part following one continues on the next line, and a chain ending on a comment
- * is terminated with a newline so the branch's surrounding syntax survives.
- *
- * @throws {Error} If the chain consists of Comment nodes only — a branch needs an
- *   expression, and comments alone cannot supply one
- * @throws {Error} If the chain loops back on a node it already passed through
+ * @returns The binding left open, or null when the part is complete
  */
-export function buildBranchChainExpression(
+function pushChainPart(
+  parts: ExpressionPart[],
+  node: JQNode,
+  nodeExpr: string,
+  createsVariable: boolean,
+): OpenBinding | null {
+  if (!createsVariable) {
+    parts.push({ type: 'expression', text: nodeExpr });
+    return null;
+  }
+
+  const varName = node.data.name ?? '';
+  validateVariableName(varName);
+
+  if (node.data.pipeAfterDeclare) {
+    parts.push({ type: 'expression', text: `${nodeExpr} as $${varName} | $${varName}` });
+    return null;
+  }
+
+  const part: ExpressionPart = { type: 'expression', text: `${nodeExpr} as $${varName}` };
+  parts.push(part);
+  return { part, varName };
+}
+
+/** The value of a chain that ends on a binding is the bound one. */
+function closeOpenBinding(openBinding: OpenBinding | null): void {
+  if (!openBinding) return;
+  openBinding.part.text += ` | $${openBinding.varName}`;
+}
+
+function nextChainNode(
+  nextEdge: JQEdge | undefined,
+  context: ConversionContext,
+  visited: Set<string>,
+): JQNode | null {
+  if (!nextEdge) return null;
+
+  const nextNode = edgeTargetNode(context, nextEdge);
+  enterChainNode(visited, nextNode, nextEdge);
+  return nextNode;
+}
+
+/**
+ * @throws {Error} If the chain loops back on a node it already passed through
+ * @throws {Error} If a node that creates a variable has no valid jq variable name
+ */
+export function walkChain(
   entryNode: JQNode,
   context: ConversionContext,
   nodeExpressionFn: NodeExpressionFn,
   indent: number,
-): string {
+): ExpressionPart[] {
   const parts: ExpressionPart[] = [];
   const visited = new Set<string>([entryNode.id]);
   let openBinding: OpenBinding | null = null;
   let currentNode: JQNode | null = entryNode;
 
   while (currentNode) {
-    // Comment nodes emit `# text` lines
     if (currentNode.data.type === JQNodeType.Comment) {
       parts.push(...commentParts(currentNode.data.text));
       const commentOutgoing: JQEdge[] = context.edgesBySource.get(currentNode.id) ?? [];
@@ -78,7 +100,6 @@ export function buildBranchChainExpression(
 
     const outgoingEdges = context.edgesBySource.get(currentNode.id) ?? [];
 
-    // Detect operator chain — find outermost operator by traversing shared operand edges
     const hasOperatorEdge = outgoingEdges.some(
       (e) =>
         (e.sourceHandle ?? '').startsWith(JQHandleIdPrefix.OperatorLeft) ||
@@ -90,13 +111,12 @@ export function buildBranchChainExpression(
     if (hasOperatorEdge) {
       const operatorNode = findOutermostOperator(currentNode.id, context);
       nodeExpr = nodeExpressionFn(operatorNode, context, indent);
-      // Skip past pipe chain nodes consumed by operator operands
+      // The nodes piped into the operands are already in the operator's expression
       pipeChainEndNode = findPipeChainEnd(currentNode, context);
     } else {
       nodeExpr = nodeExpressionFn(currentNode, context, indent);
     }
 
-    // Variable creation (standard name-based rules)
     openBinding = pushChainPart(
       parts,
       currentNode,
@@ -104,7 +124,6 @@ export function buildBranchChainExpression(
       shouldCreateVariable(currentNode, context),
     );
 
-    // Follow bottom handle from pipe chain end to next node
     const endOutgoing: JQEdge[] = context.edgesBySource.get(pipeChainEndNode.id) ?? [];
     const nextEdge: JQEdge | undefined = endOutgoing.find((e) => classifyEdge(e).isBottomHandle);
     currentNode = nextChainNode(nextEdge, context, visited);
@@ -112,5 +131,19 @@ export function buildBranchChainExpression(
 
   closeOpenBinding(openBinding);
 
+  return parts;
+}
+
+/**
+ * @throws {Error} If the chain consists of Comment nodes only
+ * @throws {Error} If the chain loops back on a node it already passed through
+ */
+export function buildBranchChainExpression(
+  entryNode: JQNode,
+  context: ConversionContext,
+  nodeExpressionFn: NodeExpressionFn,
+  indent: number,
+): string {
+  const parts = walkChain(entryNode, context, nodeExpressionFn, indent);
   return joinExpressionParts(parts, entryNode.id, true);
 }

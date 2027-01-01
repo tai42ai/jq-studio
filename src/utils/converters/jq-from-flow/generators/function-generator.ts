@@ -2,153 +2,13 @@
  * @fileoverview Function call and declaration expression generators.
  */
 
-import { JQHandleIdPrefix, JQNodeType, OPERAND_NODE_TYPES } from '../../../../enums';
+import { JQHandleIdPrefix, JQNodeType } from '../../../../enums';
 import { type JQEdge, type JQFunctionCallData, type JQNode } from '../../../../types';
 import { getFunctionDefById } from '../../../function-resolver';
-import {
-  closeOpenBinding,
-  commentParts,
-  type ExpressionPart,
-  joinExpressionParts,
-  nextChainNode,
-  type OpenBinding,
-  pushChainPart,
-} from '../expression-builder';
 import { type ConversionContext } from '../types';
-import { classifyEdge } from '../utils/edge-classifier';
 import { isMultiline } from '../utils/formatter';
-import { findOutermostOperator, findPipeChainEnd } from '../utils/operator-resolver';
 import { edgeTargetNode, validateVariableName } from '../utils/validators';
-import { shouldCreateVariable } from '../utils/variable-checker';
-import { buildBranchChainExpression, type NodeExpressionFn } from './branch-chain-builder';
-
-/**
- * Determines if an operand node in a param chain should create a variable.
- *
- * In param chains, operand nodes (Value, FunctionCall) with names create variables EXCEPT:
- * 1. When the node has no name (optional — just passes expression through)
- * 2. When the node is a child of another node (connected via Item/Field/Root handles)
- * 3. When the node is part of an operator chain (no TOP connection, has operator connections)
- */
-function shouldParamNodeCreateVariable(node: JQNode, context: ConversionContext): boolean {
-  if (!OPERAND_NODE_TYPES.includes(node.data.type)) return false;
-
-  // No name → no variable
-  if (!node.data.name) return false;
-
-  // Exception 1: child of another Value node (connected via Item/Field/Root)
-  const incomingEdges = context.edgesByTarget.get(node.id) ?? [];
-  const isValueChild = incomingEdges.some(
-    (e) =>
-      (e.sourceHandle ?? '').startsWith(`${JQHandleIdPrefix.Item}:`) ||
-      (e.sourceHandle ?? '').startsWith(`${JQHandleIdPrefix.Field}:`) ||
-      (e.sourceHandle ?? '').startsWith(`${JQHandleIdPrefix.Root}:`),
-  );
-  if (isValueChild) return false;
-
-  // Exception 2: operator chain node (no TOP connection, has operator connections)
-  const hasTopConnection = incomingEdges.some((e) =>
-    e.targetHandle?.startsWith(JQHandleIdPrefix.Top),
-  );
-  const outgoingEdges = context.edgesBySource.get(node.id) ?? [];
-  const hasOperatorConnection = outgoingEdges.some(
-    (e) =>
-      (e.sourceHandle ?? '').startsWith(JQHandleIdPrefix.OperatorLeft) ||
-      (e.sourceHandle ?? '').startsWith(JQHandleIdPrefix.OperatorRight),
-  );
-  if (!hasTopConnection && hasOperatorConnection) return false;
-
-  return true;
-}
-
-/**
- * Builds a piped expression chain starting from a parameter entry node.
- * Follows bottom-handle edges to traverse the full sub-flow chain.
- *
- * For each node in the chain:
- * - A Comment node contributes one comment part per non-blank line of its text
- *   and never calls nodeExpressionFn.
- * - A node with operator-handle edges contributes the outermost operator's
- *   expression instead of its own, and the next bottom-handle hop is taken from
- *   `findPipeChainEnd` instead of from the node directly — that walks past the
- *   pipe-chain nodes feeding the operands, and returns the node itself when the
- *   node is named or when its bottom edge comes after its operator edges.
- * - A node that creates a variable — by the param-chain operand rules or the
- *   standard rules — contributes `<expr> as $name`, with `| $name` appended when
- *   `pipeAfterDeclare` is set or when the chain ends on the binding.
- * - Every other node contributes exactly what nodeExpressionFn returns for it.
- *
- * Parts are joined inline: expressions separated by ` | `, comment parts rendered
- * as `# text` without a pipe. A `# text` part runs to the end of its line, so the
- * part following one continues on the next line instead of inline, and a chain
- * ending on a comment is terminated with a newline so the parameter separator or
- * declaration terminator that follows survives.
- *
- * @throws {Error} If the chain consists of Comment nodes only — a parameter and a
- *   function body each need an expression, and comments alone cannot supply one
- * @throws {Error} If the chain loops back on a node it already passed through
- */
-function buildParamChainExpression(
-  entryNode: JQNode,
-  context: ConversionContext,
-  nodeExpressionFn: NodeExpressionFn,
-  indent: number,
-): string {
-  const parts: ExpressionPart[] = [];
-  const visited = new Set<string>([entryNode.id]);
-  let openBinding: OpenBinding | null = null;
-  let currentNode: JQNode | null = entryNode;
-
-  while (currentNode) {
-    // Comment nodes emit `# text` lines
-    if (currentNode.data.type === JQNodeType.Comment) {
-      parts.push(...commentParts(currentNode.data.text));
-      const outgoingEdges: JQEdge[] = context.edgesBySource.get(currentNode.id) ?? [];
-      const nextEdge: JQEdge | undefined = outgoingEdges.find(
-        (e) => classifyEdge(e).isBottomHandle,
-      );
-      currentNode = nextChainNode(nextEdge, context, visited);
-      continue;
-    }
-
-    const outgoingEdges = context.edgesBySource.get(currentNode.id) ?? [];
-
-    // Detect operator chain — find outermost operator by traversing shared operand edges
-    const hasOperatorEdge = outgoingEdges.some(
-      (e) =>
-        (e.sourceHandle ?? '').startsWith(JQHandleIdPrefix.OperatorLeft) ||
-        (e.sourceHandle ?? '').startsWith(JQHandleIdPrefix.OperatorRight),
-    );
-
-    let nodeExpr: string;
-    let pipeChainEndNode = currentNode;
-    if (hasOperatorEdge) {
-      const operatorNode = findOutermostOperator(currentNode.id, context);
-      nodeExpr = nodeExpressionFn(operatorNode, context, indent);
-      // Skip past pipe chain nodes consumed by operator operands
-      pipeChainEndNode = findPipeChainEnd(currentNode, context);
-    } else {
-      nodeExpr = nodeExpressionFn(currentNode, context, indent);
-    }
-
-    // Value nodes in param chains create variables by default (with exceptions)
-    // Other node types use the standard shouldCreateVariable rules
-    const createVar =
-      shouldParamNodeCreateVariable(currentNode, context) ||
-      shouldCreateVariable(currentNode, context);
-
-    openBinding = pushChainPart(parts, currentNode, nodeExpr, createVar);
-
-    // Follow bottom handle from pipe chain end to next node
-    const endOutgoing = context.edgesBySource.get(pipeChainEndNode.id) ?? [];
-    const nextEdge = endOutgoing.find((e) => classifyEdge(e).isBottomHandle);
-    currentNode = nextChainNode(nextEdge, context, visited);
-  }
-
-  closeOpenBinding(openBinding);
-
-  return joinExpressionParts(parts, entryNode.id, true);
-}
+import { buildBranchChainExpression, type NodeExpressionFn } from './chain-builder';
 
 /**
  * Reads the argument position a parameter edge carries in its
@@ -241,7 +101,7 @@ export function generateFunctionCallExpression(
   const params: string[] = [];
   for (const edge of paramEdges) {
     // Build the full chain expression starting from the parameter entry node
-    const paramExpr = buildParamChainExpression(
+    const paramExpr = buildBranchChainExpression(
       edgeTargetNode(context, edge),
       context,
       nodeExpressionFn,
@@ -313,8 +173,7 @@ export function generateFunctionDeclarations(
     let bodyExpression = '.';
     if (logicEdge) {
       // Function bodies start at indent level 1
-      // Use buildParamChainExpression to detect operator chains and pipe chains
-      bodyExpression = buildParamChainExpression(
+      bodyExpression = buildBranchChainExpression(
         edgeTargetNode(context, logicEdge),
         context,
         nodeExpressionFn,
