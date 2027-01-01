@@ -5,7 +5,7 @@
  * the same text (postfix path included), and a reference to a variable that is
  * neither assigned nor declared still raises.
  */
-import { describe, expect, it } from 'vitest';
+import { assert, describe, expect, it } from 'vitest';
 
 import { JQNodeType, ValueType } from '../../enums';
 import type { JQValueData } from '../../types';
@@ -20,8 +20,10 @@ describe('declared variables as path roots', () => {
     const { nodes, edges } = convertJQToFlow('$account', ['account']);
     const values = valueNodes(nodes);
     expect(values).toHaveLength(1);
-    expect(values[0]!.data.valueType).toBe(ValueType.Path);
-    expect(values[0]!.data.pathValue).toBe('$account');
+    const value = values[0];
+    assert.isDefined(value);
+    expect(value.data.valueType).toBe(ValueType.Path);
+    expect(value.data.pathValue).toBe('$account');
     expect(convertFlowToJQ(nodes, edges)).toBe('$account');
   });
 

@@ -49,7 +49,7 @@ export const NodeNameField = memo(
     tooltip,
     placeholder,
   }: NodeNameFieldProps) => {
-    const { setNodes } = useReactFlow<Node<JQNodeData>>();
+    const { updateNodeData } = useReactFlow<Node<JQNodeData>>();
     const allNodes = useNodes<Node<JQNodeData>>();
     const readOnly = useTransformerReadOnly();
     const takeSnapshot = useSnapshot();
@@ -67,26 +67,16 @@ export const NodeNameField = memo(
 
     const updateName = useCallback(
       (value: string) => {
-        setNodes((nodes) =>
-          nodes.map((node) =>
-            node.id === id ? { ...node, data: { ...node.data, name: value || undefined } } : node,
-          ),
-        );
+        updateNodeData(id, { name: value || undefined });
       },
-      [id, setNodes],
+      [id, updateNodeData],
     );
 
     const updatePipeAfterDeclare = useCallback(
       (checked: boolean) => {
-        setNodes((nodes) =>
-          nodes.map((node) =>
-            node.id === id
-              ? { ...node, data: { ...node.data, pipeAfterDeclare: checked || undefined } }
-              : node,
-          ),
-        );
+        updateNodeData(id, { pipeAfterDeclare: checked || undefined });
       },
-      [id, setNodes],
+      [id, updateNodeData],
     );
 
     const displayLabel = label ?? (required ? 'Name' : 'Name (optional)');

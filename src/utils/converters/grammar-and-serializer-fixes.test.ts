@@ -78,8 +78,7 @@ describe('postfix paths compose onto variable references', () => {
   it('draws the same node shapes as a dot path: node_ref root plus path segments', () => {
     const { nodes } = convertJQToFlow('.x as $a | $a.items[0]');
     const refNode = nodes.find(
-      (n) =>
-        n.data.type === JQNodeType.Value && (n.data as JQValueData).pathValue === '$a.items[0]',
+      (n) => n.data.type === JQNodeType.Value && n.data.pathValue === '$a.items[0]',
     );
     expect(refNode).toBeDefined();
     const data = refNode?.data as JQValueData;
@@ -167,7 +166,7 @@ describe('a quoted key classifies as an index segment, never a range', () => {
   function pathSegmentsOf(expr: string, pathValue: string) {
     const { nodes } = convertJQToFlow(expr);
     const node = nodes.find(
-      (n) => n.data.type === JQNodeType.Value && (n.data as JQValueData).pathValue === pathValue,
+      (n) => n.data.type === JQNodeType.Value && n.data.pathValue === pathValue,
     );
     expect(node).toBeDefined();
     return (node?.data as JQValueData).pathSegments;

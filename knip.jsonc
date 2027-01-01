@@ -1,0 +1,17 @@
+{
+  "$schema": "https://unpkg.com/knip@6/schema-jsonc.json",
+  "entry": ["src/index.ts!"],
+  // `!` marks what the production run reads: the source, and none of the code only tests read.
+  "project": [
+    "src/**!",
+    "!src/**/*.test.{ts,tsx}!",
+    "!src/**/*test-helpers.ts!",
+    "!src/**/*-fixtures.ts!",
+    "!src/test-setup.ts!",
+    "scripts/**",
+  ],
+  // A name its own module uses is not dead.
+  "ignoreExportsUsedInFile": true,
+  // The e2e project's, which the workflow runs in its folder.
+  "ignoreBinaries": ["playwright"],
+}

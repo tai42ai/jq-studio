@@ -4,15 +4,15 @@ import '@testing-library/jest-dom/vitest';
 
 import { vi } from 'vitest';
 
-/* eslint-disable @typescript-eslint/no-empty-function --
-   jsdom implements none of the layout/observer APIs the canvas and the Radix
-   primitives touch; these stubs are intentionally inert (the tests assert on
-   structure and behavior, not measured geometry). */
+// jsdom implements none of the layout/observer APIs the canvas and the Radix
+// primitives touch; their stubs are intentionally inert (the tests assert on
+// structure and behavior, not measured geometry).
+const inert = () => undefined;
 
 class ResizeObserverStub {
-  observe(): void {}
-  unobserve(): void {}
-  disconnect(): void {}
+  observe = inert;
+  unobserve = inert;
+  disconnect = inert;
 }
 vi.stubGlobal('ResizeObserver', ResizeObserverStub);
 
@@ -49,10 +49,10 @@ if (typeof Element !== 'undefined') {
     });
   }
 
-  Element.prototype.scrollIntoView = function scrollIntoView(): void {};
+  Element.prototype.scrollIntoView = inert;
   Element.prototype.hasPointerCapture = function hasPointerCapture(): boolean {
     return false;
   };
-  Element.prototype.setPointerCapture = function setPointerCapture(): void {};
-  Element.prototype.releasePointerCapture = function releasePointerCapture(): void {};
+  Element.prototype.setPointerCapture = inert;
+  Element.prototype.releasePointerCapture = inert;
 }

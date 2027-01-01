@@ -16,10 +16,7 @@ import { type EdgeProps, getBezierPath, Position } from '@xyflow/react';
 import { memo, useState } from 'react';
 
 import { jqNodeColorVar } from './colors';
-import { isJqNodeType } from './enums';
-
-/** The React Flow edge `type` value this renderer registers under. */
-export const JQ_GRADIENT_EDGE_TYPE = 'gradient';
+import { isJqNodeType, JQ_GRADIENT_EDGE_TYPE } from './enums';
 
 const FALLBACK_COLOR = 'var(--jq-color-text-muted)';
 

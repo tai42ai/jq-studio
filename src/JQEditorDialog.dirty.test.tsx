@@ -14,9 +14,13 @@ vi.mock('./transformer-editor', () => ({
   TransformerEditor: ({
     onChange,
     onRequestClose,
+    onHasLogicNodeChange,
+    onLogicLessSave,
   }: {
     onChange?: (expr: string) => void;
     onRequestClose?: () => void;
+    onHasLogicNodeChange?: (hasLogicNode: boolean) => void;
+    onLogicLessSave?: () => void;
   }) => (
     <div>
       <button type="button" onClick={() => onChange?.('BASELINE')}>
@@ -27,6 +31,15 @@ vi.mock('./transformer-editor', () => ({
       </button>
       <button type="button" onClick={() => onRequestClose?.()}>
         editor-close
+      </button>
+      <button type="button" onClick={() => onHasLogicNodeChange?.(true)}>
+        logic-added
+      </button>
+      <button type="button" onClick={() => onHasLogicNodeChange?.(false)}>
+        logic-removed
+      </button>
+      <button type="button" onClick={() => onLogicLessSave?.()}>
+        logic-less-save
       </button>
     </div>
   ),
@@ -86,5 +99,60 @@ describe('JQEditorDialog unsaved-changes guard', () => {
 
     expect(onClose).not.toHaveBeenCalled();
     expect(screen.getByText('Discard unsaved changes?')).toBeInTheDocument();
+  });
+});
+
+describe('JQEditorDialog state per open', () => {
+  const dialog = (open: boolean, onClose: () => void, initialExpression = '.a') => (
+    <JQEditorDialog
+      open={open}
+      initialExpression={initialExpression}
+      onSave={vi.fn()}
+      onClose={onClose}
+    />
+  );
+
+  it('forgets the edits, the confirm and the refusal of the previous open', () => {
+    const onClose = vi.fn();
+    const { rerender } = render(dialog(true, onClose));
+    fireEvent.click(screen.getByText('seed'));
+    fireEvent.click(screen.getByText('edit'));
+    fireEvent.click(screen.getByText('logic-less-save'));
+    fireEvent.click(screen.getByText('editor-close'));
+    expect(screen.getByText('Discard unsaved changes?')).toBeInTheDocument();
+
+    rerender(dialog(false, onClose));
+    rerender(dialog(true, onClose));
+
+    expect(screen.queryByText('Discard unsaved changes?')).not.toBeInTheDocument();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    // The first emission of this open is its baseline, whatever the last one held.
+    fireEvent.click(screen.getByText('edit'));
+    fireEvent.click(screen.getByText('editor-close'));
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('takes a new baseline when the initial expression changes while open', () => {
+    const onClose = vi.fn();
+    const { rerender } = render(dialog(true, onClose));
+    fireEvent.click(screen.getByText('seed'));
+    fireEvent.click(screen.getByText('edit'));
+
+    rerender(dialog(true, onClose, '.b'));
+    fireEvent.click(screen.getByText('editor-close'));
+
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('clears the logic-less refusal for good once a logic node exists', () => {
+    render(dialog(true, vi.fn()));
+    fireEvent.click(screen.getByText('logic-less-save'));
+    expect(screen.getByRole('alert')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByText('logic-added'));
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByText('logic-removed'));
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 });

@@ -8,24 +8,22 @@ import { JQNodeType } from '../enums';
 import { Textarea } from '../primitives';
 import { useSnapshot } from '../SnapshotContext';
 import { useTransformerReadOnly } from '../TransformerContext';
-import type { JQCommentData, JQNodeData } from '../types';
+import type { JQCommentData } from '../types';
 import { TransformerNode } from './TransformerNode';
 
 type CommentNodeProps = NodeProps<Node<JQCommentData>>;
 
 export const CommentNode = memo(({ id, data, selected }: CommentNodeProps) => {
-  const { setNodes } = useReactFlow<Node<JQNodeData>>();
+  const { updateNodeData } = useReactFlow<Node<JQCommentData>>();
   const takeSnapshot = useSnapshot();
   const readOnly = useTransformerReadOnly();
   const collapsed = !selected;
 
   const onTextChange = useCallback(
     (e: ChangeEvent<HTMLTextAreaElement>) => {
-      setNodes((nds) =>
-        nds.map((n) => (n.id === id ? { ...n, data: { ...n.data, text: e.target.value } } : n)),
-      );
+      updateNodeData(id, { text: e.target.value });
     },
-    [id, setNodes],
+    [id, updateNodeData],
   );
 
   const onTextFocus = useCallback(() => {

@@ -17,6 +17,7 @@ import { addEdge } from '@xyflow/react';
 import type { Dispatch, DragEvent, SetStateAction } from 'react';
 import { useCallback } from 'react';
 
+import { JQ_GRADIENT_EDGE_TYPE } from '../enums';
 import { useTransformerConnection } from '../TransformerContext';
 import type { JQNodeData } from '../types';
 import { allowsMultipleFromSource } from '../utils/connection-rules';
@@ -63,7 +64,7 @@ export const useConnectionHandlers = ({
 
       // One connection per source handle, except handles the rules let fan out
       // (the Start node's "functions" handle grants every declared function).
-      if (!allowsMultipleFromSource(sourceNode.data.type, connection.sourceHandle ?? null)) {
+      if (!allowsMultipleFromSource(sourceNode.data.type, connection.sourceHandle)) {
         const existingConnection = edges.find(
           (e) => e.source === connection.source && e.sourceHandle === connection.sourceHandle,
         );
@@ -76,7 +77,7 @@ export const useConnectionHandlers = ({
         addEdge(
           {
             ...connection,
-            type: 'gradient',
+            type: JQ_GRADIENT_EDGE_TYPE,
             // Carry the two NODE TYPES (not baked colours); the edge renderer
             // resolves the gradient from the kind registry, so a colour is never
             // stale and the converter layer stays styling-free.
@@ -104,8 +105,8 @@ export const useConnectionHandlers = ({
       startConnection({
         sourceNodeId: nodeId,
         sourceNodeType: node.data.type,
-        sourceHandleId: handleId ?? null,
-        sourceHandleType: handleType ?? null,
+        sourceHandleId: handleId,
+        sourceHandleType: handleType,
         edges,
       });
     },

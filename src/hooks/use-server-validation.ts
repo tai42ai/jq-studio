@@ -25,7 +25,7 @@ export const useServerValidation = (
 
   const validate = useCallback(() => {
     if (!serverValidate) return;
-    let parsed: unknown = undefined;
+    let parsed: unknown;
     try {
       parsed = jsonInput.trim() ? JSON.parse(jsonInput) : undefined;
     } catch {

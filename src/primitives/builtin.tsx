@@ -46,7 +46,7 @@ function buttonClass(variant: ButtonVariant, className: string | undefined): str
   return className ? `${base} ${className}` : base;
 }
 
-export function Button(props: AnyButtonProps) {
+function Button(props: AnyButtonProps) {
   if (props.href === undefined) {
     const { variant = 'secondary', className, href: _href, ...rest } = props;
     return <button {...rest} className={buttonClass(variant, className)} />;
@@ -70,13 +70,13 @@ export function Button(props: AnyButtonProps) {
 
 // -- Text controls -----------------------------------------------------------
 
-export function TextInput({ className, type = 'text', ...props }: TextInputProps) {
+function TextInput({ className, type = 'text', ...props }: TextInputProps) {
   return (
     <input {...props} type={type} className={className ? `jqp-input ${className}` : 'jqp-input'} />
   );
 }
 
-export function Textarea({ className, rows = 4, ...props }: TextareaProps) {
+function Textarea({ className, rows = 4, ...props }: TextareaProps) {
   return (
     <textarea
       {...props}
@@ -99,7 +99,7 @@ function OptionItem({ option }: { option: SelectOption }) {
   );
 }
 
-export function Select(props: AnySelectProps) {
+function Select(props: AnySelectProps) {
   const {
     value,
     defaultValue,
@@ -152,7 +152,7 @@ export function Select(props: AnySelectProps) {
 
 // -- Checkbox ----------------------------------------------------------------
 
-export function Checkbox({
+function Checkbox({
   checked,
   defaultChecked,
   onCheckedChange,
@@ -193,7 +193,7 @@ export function Checkbox({
 
 // -- Tooltip -----------------------------------------------------------------
 
-export function Tooltip({ content, children, delayDuration = 200 }: TooltipProps) {
+function Tooltip({ content, children, delayDuration = 200 }: TooltipProps) {
   return (
     <RadixTooltip.Provider delayDuration={delayDuration}>
       <RadixTooltip.Root>
@@ -248,7 +248,7 @@ function firstRestorable(chain: readonly HTMLElement[]): HTMLElement | null {
   return null;
 }
 
-export function Dialog({
+function Dialog({
   title,
   description,
   children,
@@ -323,7 +323,7 @@ function errorMessage(error: Error | string): string {
   return typeof error === 'string' ? error : error.message;
 }
 
-export function ConfirmDialog({
+function ConfirmDialog({
   title,
   confirmLabel,
   pendingLabel,
@@ -372,7 +372,7 @@ const BADGE_VARIANT_CLASS: Record<string, string> = {
   danger: 'jqp-badge jqp-badge-err',
 };
 
-export function Badge({ variant = 'neutral', children }: BadgeProps) {
+function Badge({ variant = 'neutral', children }: BadgeProps) {
   return (
     <span
       data-variant={variant}

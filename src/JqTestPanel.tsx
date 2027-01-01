@@ -209,6 +209,7 @@ export const JqTestPanel = ({
 }: JqTestPanelProps) => {
   const [open, setOpen] = useState(false);
   const [jsonInput, setJsonInput] = useState('');
+  const [seededSample, setSeededSample] = useState<string | undefined>(undefined);
   const [copied, setCopied] = useState(false);
   const { result, isRunning, run, fail, clear, preload } = useJqRunner();
   const { serverResult, serverPending, validate, reset } = useServerValidation(
@@ -232,15 +233,16 @@ export const JqTestPanel = ({
     if (open) preload();
   }, [open, preload]);
 
-  // Seed the input with the field's sample skeleton on open (only when the box is
-  // empty, so a user's own paste is never clobbered). Closing clears transient
-  // run/validation state.
-  useEffect(() => {
-    if (open && sampleInput !== undefined) {
-      setJsonInput((current) => (current.trim() === '' ? sampleInput : current));
-    }
-  }, [open, sampleInput]);
+  // Seed the input with the field's sample skeleton on open, and again when the
+  // sample changes while open — only when the box is empty, so a user's own paste
+  // is never clobbered.
+  const offeredSample = open ? sampleInput : undefined;
+  if (offeredSample !== seededSample) {
+    setSeededSample(offeredSample);
+    if (offeredSample !== undefined && jsonInput.trim() === '') setJsonInput(offeredSample);
+  }
 
+  // Closing clears transient run/validation state.
   useEffect(() => {
     if (!open) {
       clear();

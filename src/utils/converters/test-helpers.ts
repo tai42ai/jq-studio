@@ -123,17 +123,6 @@ export function createNumberNode(
 }
 
 /**
- * Creates a boolean Value node.
- */
-export function createBooleanNode(
-  id: string,
-  value: boolean,
-  options: PositionedNodeOptions = {},
-): JQNode {
-  return createValueNode(id, ValueType.Boolean, value, options);
-}
-
-/**
  * Creates a null Value node.
  */
 export function createNullNode(id: string, options: PositionedNodeOptions = {}): JQNode {
@@ -287,40 +276,6 @@ export function createFlowEdge(id: string, source: string, target: string): JQEd
 }
 
 /**
- * Creates a parameter edge (param -> function).
- */
-export function createParamEdge(
-  id: string,
-  source: string,
-  target: string,
-  paramIndex: number,
-): JQEdge {
-  return createEdge(
-    id,
-    source,
-    target,
-    JQHandleIdPrefix.Bottom,
-    `${JQHandleIdPrefix.Param}:${String(paramIndex)}`,
-  );
-}
-
-/**
- * Creates a simple linear flow: Start -> Node1 -> Node2.
- */
-export function createLinearFlow(nodes: JQNode[]): { nodes: JQNode[]; edges: JQEdge[] } {
-  const allNodes = [createStartNode(), ...nodes];
-  const edges: JQEdge[] = [];
-
-  for (let i = 0; i < allNodes.length - 1; i++) {
-    const a = allNodes[i];
-    const b = allNodes[i + 1];
-    if (a && b) edges.push(createFlowEdge(`e${String(i)}`, a.id, b.id));
-  }
-
-  return { nodes: allNodes, edges };
-}
-
-/**
  * Creates a simple path segment.
  */
 export function createPathSegment(
@@ -334,77 +289,6 @@ export function createPathSegment(
     segment.rangeEnd = rangeEnd;
   }
   return segment;
-}
-
-/**
- * Validates that a flow graph is well-formed.
- */
-export function validateFlowGraph(
-  nodes: JQNode[],
-  edges: JQEdge[],
-): {
-  valid: boolean;
-  errors: string[];
-} {
-  const errors: string[] = [];
-
-  // Check for Start node
-  const startNodes = nodes.filter((n) => n.data.type === JQNodeType.Start);
-  if (startNodes.length === 0) {
-    errors.push('No Start node found');
-  } else if (startNodes.length > 1) {
-    errors.push('Multiple Start nodes found');
-  }
-
-  // Check for duplicate node IDs
-  const nodeIds = nodes.map((n) => n.id);
-  const uniqueNodeIds = new Set(nodeIds);
-  if (nodeIds.length !== uniqueNodeIds.size) {
-    errors.push('Duplicate node IDs found');
-  }
-
-  // Check for duplicate edge IDs
-  const edgeIds = edges.map((e) => e.id);
-  const uniqueEdgeIds = new Set(edgeIds);
-  if (edgeIds.length !== uniqueEdgeIds.size) {
-    errors.push('Duplicate edge IDs found');
-  }
-
-  // Check that all edges reference valid nodes
-  const nodeIdSet = new Set(nodeIds);
-  edges.forEach((edge, i) => {
-    if (!nodeIdSet.has(edge.source)) {
-      errors.push(`Edge ${String(i)} references invalid source node: ${edge.source}`);
-    }
-    if (!nodeIdSet.has(edge.target)) {
-      errors.push(`Edge ${String(i)} references invalid target node: ${edge.target}`);
-    }
-  });
-
-  // Check that all nodes have valid positions
-  nodes.forEach((node, i) => {
-    if (typeof node.position.x !== 'number' || isNaN(node.position.x)) {
-      errors.push(`Node ${String(i)} has invalid x position`);
-    }
-    if (typeof node.position.y !== 'number' || isNaN(node.position.y)) {
-      errors.push(`Node ${String(i)} has invalid y position`);
-    }
-  });
-
-  return {
-    valid: errors.length === 0,
-    errors,
-  };
-}
-
-/**
- * Asserts that a flow graph is well-formed.
- */
-export function assertValidFlowGraph(nodes: JQNode[], edges: JQEdge[]): void {
-  const validation = validateFlowGraph(nodes, edges);
-  if (!validation.valid) {
-    throw new Error(`Invalid flow graph:\n${validation.errors.join('\n')}`);
-  }
 }
 
 /**

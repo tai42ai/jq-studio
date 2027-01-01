@@ -8,7 +8,7 @@ import type {
 } from './declaration';
 import { JQNodeType, ValueType } from './enums';
 
-export interface JQBaseNodeData {
+interface JQBaseNodeData {
   name?: string;
   label?: string;
   pipeAfterDeclare?: boolean;
@@ -73,7 +73,7 @@ export interface JQCommentData extends JQBaseNodeData {
   text: string;
 }
 
-export type PathSegmentType = 'root' | 'node_ref' | 'field' | 'index' | 'range';
+type PathSegmentType = 'root' | 'node_ref' | 'field' | 'index' | 'range';
 
 export interface PathSegment {
   id: string;

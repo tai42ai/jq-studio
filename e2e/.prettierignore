@@ -1,0 +1,4 @@
+# Written by pnpm.
+pnpm-lock.yaml
+# Written by the build.
+dist/

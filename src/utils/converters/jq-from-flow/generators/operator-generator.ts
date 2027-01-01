@@ -5,19 +5,11 @@
 import { JQHandleIdPrefix, JQNodeType } from '../../../../enums';
 import { type JQEdge, type JQNode, type JQOperatorData } from '../../../../types';
 import { type ConversionContext } from '../types';
-import { classifyEdge } from '../utils/edge-classifier';
 import { commentParts, type ExpressionPart, joinExpressionParts } from '../utils/expression-parts';
+import { isOperatorOperandEdge, operandPipeChain } from '../utils/operand-chain';
 import { asTerm } from '../utils/term-wrapper';
-import { edgeSourceNode, edgeTargetNode, enterChainNode } from '../utils/validators';
+import { edgeSourceNode, edgeTargetNode } from '../utils/validators';
 import { type NodeExpressionFn } from './chain-builder';
-
-/** Reports whether a source handle is an operator's left or right operand handle. */
-function isOperatorHandle(handle: string | null | undefined): boolean {
-  const h = handle ?? '';
-  return (
-    h.startsWith(JQHandleIdPrefix.OperatorLeft) || h.startsWith(JQHandleIdPrefix.OperatorRight)
-  );
-}
 
 /**
  * Generates a jq expression for an Operator node.
@@ -126,7 +118,7 @@ function resolveOperandExpression(
   indent: number,
 ): string {
   const outgoing = context.edgesBySource.get(operandNode.id) ?? [];
-  const operatorEdges = outgoing.filter((e) => isOperatorHandle(e.sourceHandle));
+  const operatorEdges = outgoing.filter(isOperatorOperandEdge);
 
   // Nesting order is read off this list — an operand edge missing from it would be
   // misread as innermost, dropping every operator the list holds.
@@ -186,7 +178,7 @@ function climbContainingOperators(
     if (!rightEdge) break;
 
     const rightOperandOutgoing = context.edgesBySource.get(rightEdge.source) ?? [];
-    const rightOpEdges = rightOperandOutgoing.filter((e) => isOperatorHandle(e.sourceHandle));
+    const rightOpEdges = rightOperandOutgoing.filter(isOperatorOperandEdge);
 
     // A `result` edge missing from this list would start the containment search at
     // index 0 and misread an operator nested INSIDE `result` as containing it.
@@ -235,9 +227,7 @@ function pushOperandPart(
 }
 
 /**
- * Follows bottom-handle pipe chain from a node, collecting piped expressions.
- * Stops when the next node has its own operator edges (to avoid consuming
- * nodes belonging to a different operator chain).
+ * Joins the expressions of an operand's pipe chain.
  *
  * A Comment node in the chain contributes `# text` lines rather than an
  * expression, joined by the shared inline join so the comment terminates its own
@@ -256,49 +246,8 @@ function buildOperandWithPipeChain(
   indent: number,
 ): string {
   const parts: ExpressionPart[] = [];
-  pushOperandPart(parts, node, context, nodeExpressionFn, indent);
-
-  // Named nodes create `as $var` — their bottom edge is the main chain
-  // continuation after the variable assignment, not part of the operand.
-  if (node.data.name) {
-    return joinExpressionParts(parts, node.id, true);
+  for (const chainNode of operandPipeChain(node, context)) {
+    pushOperandPart(parts, chainNode, context, nodeExpressionFn, indent);
   }
-
-  // Edge creation order check: if the entry node's bottom edge appears after
-  // all operator edges, it was created by an outer Pipe AFTER the operator,
-  // meaning it's the main chain continuation — not part of the operand.
-  const entryOutgoing = context.edgesBySource.get(node.id) ?? [];
-  const entryBottomEdge = entryOutgoing.find((e) => classifyEdge(e).isBottomHandle);
-  if (entryBottomEdge) {
-    const opEdges = entryOutgoing.filter((e) => isOperatorHandle(e.sourceHandle));
-    if (opEdges.length > 0) {
-      const bottomIdx = entryOutgoing.indexOf(entryBottomEdge);
-      const lastOpIdx = Math.max(...opEdges.map((e) => entryOutgoing.indexOf(e)));
-      if (bottomIdx > lastOpIdx) {
-        return joinExpressionParts(parts, node.id, true);
-      }
-    }
-  }
-
-  const visited = new Set<string>([node.id]);
-  let current = node;
-
-  for (;;) {
-    const outgoing = context.edgesBySource.get(current.id) ?? [];
-    const bottomEdge = outgoing.find((e) => classifyEdge(e).isBottomHandle);
-    if (!bottomEdge) break;
-
-    const nextNode = edgeTargetNode(context, bottomEdge);
-
-    // Stop if next node has its own operator connections
-    const nextOutgoing = context.edgesBySource.get(nextNode.id) ?? [];
-    const nextHasOpEdge = nextOutgoing.some((e) => isOperatorHandle(e.sourceHandle));
-    if (nextHasOpEdge) break;
-
-    enterChainNode(visited, nextNode, bottomEdge);
-    pushOperandPart(parts, nextNode, context, nodeExpressionFn, indent);
-    current = nextNode;
-  }
-
   return joinExpressionParts(parts, node.id, true);
 }

@@ -2,6 +2,7 @@
  * @fileoverview Utility functions for node and edge creation.
  */
 
+import { JQ_GRADIENT_EDGE_TYPE } from '../../../../enums';
 import { type ConversionContext } from '../types';
 
 /**
@@ -20,7 +21,7 @@ export function generateNodeId(context: ConversionContext): string {
  * @param context - Conversion context
  * @returns Unique edge ID string
  */
-export function generateEdgeId(context: ConversionContext): string {
+function generateEdgeId(context: ConversionContext): string {
   return `jq_edge_${String(context.edgeIdCounter++)}`;
 }
 
@@ -47,7 +48,7 @@ export function createEdge(
     target: targetId,
     sourceHandle,
     targetHandle,
-    type: 'gradient' as const,
+    type: JQ_GRADIENT_EDGE_TYPE,
   };
   context.edges.push(edge);
   return edge;

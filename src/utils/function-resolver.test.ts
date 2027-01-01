@@ -2,7 +2,7 @@
  * @fileoverview Tests for the jq function catalog and its resolver lookups.
  */
 
-import { describe, expect, it } from 'vitest';
+import { assert, describe, expect, it } from 'vitest';
 
 import type { FunctionDef } from './function-catalog';
 import { functionCategories } from './function-catalog';
@@ -14,7 +14,9 @@ import {
   visibleParams,
 } from './function-resolver';
 
-const builtins = functionCategories[0]!.functions;
+const builtinCategory = functionCategories[0];
+assert.isDefined(builtinCategory);
+const builtins = builtinCategory.functions;
 
 describe('function catalog', () => {
   describe('functionCategories', () => {
@@ -153,9 +155,9 @@ describe('function catalog', () => {
   describe('getFunctionDefById', () => {
     it('should find a function by ID', () => {
       const fn = getFunctionDefById('map');
-      expect(fn).not.toBeNull();
-      expect(fn!.name).toBe('map');
-      expect(fn!.params.length).toBeGreaterThan(0);
+      assert.isNotNull(fn);
+      expect(fn.name).toBe('map');
+      expect(fn.params.length).toBeGreaterThan(0);
     });
 
     it('should find overloaded functions by specific ID', () => {
@@ -163,13 +165,13 @@ describe('function catalog', () => {
       const range2 = getFunctionDefById('range_2');
       const range3 = getFunctionDefById('range_3');
 
-      expect(range1).not.toBeNull();
-      expect(range2).not.toBeNull();
-      expect(range3).not.toBeNull();
+      assert.isNotNull(range1);
+      assert.isNotNull(range2);
+      assert.isNotNull(range3);
 
-      expect(range1!.params).toHaveLength(1);
-      expect(range2!.params).toHaveLength(2);
-      expect(range3!.params).toHaveLength(3);
+      expect(range1.params).toHaveLength(1);
+      expect(range2.params).toHaveLength(2);
+      expect(range3.params).toHaveLength(3);
     });
 
     it('should return null for unknown IDs', () => {
@@ -179,13 +181,15 @@ describe('function catalog', () => {
 
     it('should return function with correct structure', () => {
       const fn = getFunctionDefById('split');
-      expect(fn).not.toBeNull();
+      assert.isNotNull(fn);
       expect(fn).toHaveProperty('id', 'split');
       expect(fn).toHaveProperty('name', 'split');
       expect(fn).toHaveProperty('description');
       expect(fn).toHaveProperty('params');
-      expect(fn!.params).toHaveLength(1);
-      expect(fn!.params[0]!.name).toBe('separator');
+      expect(fn.params).toHaveLength(1);
+      const separator = fn.params[0];
+      assert.isDefined(separator);
+      expect(separator.name).toBe('separator');
     });
   });
 

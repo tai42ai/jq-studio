@@ -2,7 +2,7 @@
  * @fileoverview Tests for convertJQToFlow: layout, edge creation, error handling, special cases, try/catch and inline comments.
  */
 
-import { describe, expect, it } from 'vitest';
+import { assert, describe, expect, it } from 'vitest';
 
 import { JQHandleIdPrefix, JQNodeType } from '../../../enums';
 import { type JQCommentData } from '../../../types';
@@ -26,9 +26,13 @@ describe('convertJQToFlow', () => {
 
       const yPositions = result.nodes.map((n) => n.position.y).sort((a, b) => a - b);
       for (let i = 1; i < yPositions.length; i++) {
+        const current = yPositions[i];
+        const previous = yPositions[i - 1];
+        assert.isDefined(current);
+        assert.isDefined(previous);
         // Y positions should be different (nodes at different levels)
-        if (yPositions[i] !== yPositions[i - 1]) {
-          expect(yPositions[i]!).toBeGreaterThan(yPositions[i - 1]!);
+        if (current !== previous) {
+          expect(current).toBeGreaterThan(previous);
         }
       }
     });
@@ -37,8 +41,8 @@ describe('convertJQToFlow', () => {
       const result = convertJQToFlow('. | .x');
 
       const startNode = result.nodes.find((n) => n.data.type === JQNodeType.Start);
-      expect(startNode).toBeDefined();
-      expect(startNode!.position.y).toBeTypeOf('number');
+      assert.isDefined(startNode);
+      expect(startNode.position.y).toBeTypeOf('number');
     });
   });
 
@@ -53,9 +57,9 @@ describe('convertJQToFlow', () => {
       const result = convertJQToFlow('. | .x');
 
       const startNode = result.nodes.find((n) => n.data.type === JQNodeType.Start);
-      expect(startNode).toBeDefined();
+      assert.isDefined(startNode);
 
-      const edgeFromStart = result.edges.find((e) => e.source === startNode!.id);
+      const edgeFromStart = result.edges.find((e) => e.source === startNode.id);
       expect(edgeFromStart).toBeDefined();
     });
 
@@ -63,9 +67,9 @@ describe('convertJQToFlow', () => {
       const result = convertJQToFlow('. | map(.x)');
 
       const funcNode = result.nodes.find((n) => n.data.type === JQNodeType.FunctionCall);
-      expect(funcNode).toBeDefined();
+      assert.isDefined(funcNode);
 
-      const paramEdges = result.edges.filter((e) => e.target === funcNode!.id);
+      const paramEdges = result.edges.filter((e) => e.target === funcNode.id);
       expect(paramEdges.length).toBeGreaterThanOrEqual(1);
     });
 
@@ -73,9 +77,9 @@ describe('convertJQToFlow', () => {
       const result = convertJQToFlow('. | 5 + 3');
 
       const opNode = result.nodes.find((n) => n.data.type === JQNodeType.Operator);
-      expect(opNode).toBeDefined();
+      assert.isDefined(opNode);
 
-      const operandEdges = result.edges.filter((e) => e.target === opNode!.id);
+      const operandEdges = result.edges.filter((e) => e.target === opNode.id);
       expect(operandEdges.length).toBeGreaterThanOrEqual(2);
     });
   });
@@ -145,14 +149,14 @@ describe('convertJQToFlow', () => {
       const result = convertJQToFlow('. | try .x catch "default"');
 
       const tryCatchNode = result.nodes.find((n) => n.data.type === JQNodeType.TryCatch);
-      expect(tryCatchNode).toBeDefined();
+      assert.isDefined(tryCatchNode);
 
       // Should have try and catch edges from the TryCatch node
       const tryEdge = result.edges.find(
-        (e) => e.source === tryCatchNode!.id && e.sourceHandle === JQHandleIdPrefix.Try,
+        (e) => e.source === tryCatchNode.id && e.sourceHandle === JQHandleIdPrefix.Try,
       );
       const catchEdge = result.edges.find(
-        (e) => e.source === tryCatchNode!.id && e.sourceHandle === JQHandleIdPrefix.Catch,
+        (e) => e.source === tryCatchNode.id && e.sourceHandle === JQHandleIdPrefix.Catch,
       );
       expect(tryEdge).toBeDefined();
       expect(catchEdge).toBeDefined();
@@ -162,14 +166,14 @@ describe('convertJQToFlow', () => {
       const result = convertJQToFlow('. | try .x');
 
       const tryCatchNode = result.nodes.find((n) => n.data.type === JQNodeType.TryCatch);
-      expect(tryCatchNode).toBeDefined();
+      assert.isDefined(tryCatchNode);
 
       // Should have try edge but no catch edge
       const tryEdge = result.edges.find(
-        (e) => e.source === tryCatchNode!.id && e.sourceHandle === JQHandleIdPrefix.Try,
+        (e) => e.source === tryCatchNode.id && e.sourceHandle === JQHandleIdPrefix.Try,
       );
       const catchEdge = result.edges.find(
-        (e) => e.source === tryCatchNode!.id && e.sourceHandle === JQHandleIdPrefix.Catch,
+        (e) => e.source === tryCatchNode.id && e.sourceHandle === JQHandleIdPrefix.Catch,
       );
       expect(tryEdge).toBeDefined();
       expect(catchEdge).toBeUndefined();
@@ -179,17 +183,17 @@ describe('convertJQToFlow', () => {
       const result = convertJQToFlow('. | try .x catch "error"');
 
       const tryCatchNode = result.nodes.find((n) => n.data.type === JQNodeType.TryCatch);
-      expect(tryCatchNode).toBeDefined();
+      assert.isDefined(tryCatchNode);
 
       // Catch target should be a string value node
       const catchEdge = result.edges.find(
-        (e) => e.source === tryCatchNode!.id && e.sourceHandle === JQHandleIdPrefix.Catch,
+        (e) => e.source === tryCatchNode.id && e.sourceHandle === JQHandleIdPrefix.Catch,
       );
-      expect(catchEdge).toBeDefined();
-      const catchTarget = result.nodes.find((n) => n.id === catchEdge!.target);
-      expect(catchTarget).toBeDefined();
-      expect(catchTarget!.data.type).toBe(JQNodeType.Value);
-      expect((catchTarget!.data as { value: string }).value).toBe('error');
+      assert.isDefined(catchEdge);
+      const catchTarget = result.nodes.find((n) => n.id === catchEdge.target);
+      assert.isDefined(catchTarget);
+      expect(catchTarget.data.type).toBe(JQNodeType.Value);
+      expect((catchTarget.data as { value: string }).value).toBe('error');
     });
 
     it('should parse try-catch inside a pipe chain', () => {
@@ -215,7 +219,9 @@ describe('convertJQToFlow', () => {
 
       const commentNodes = result.nodes.filter((n) => n.data.type === JQNodeType.Comment);
       expect(commentNodes).toHaveLength(1);
-      expect((commentNodes[0]!.data as JQCommentData).text).toBe('identity');
+      const commentNode = commentNodes[0];
+      assert.isDefined(commentNode);
+      expect((commentNode.data as JQCommentData).text).toBe('identity');
     });
 
     it('should create multiple Comment nodes from multiple inline comments', () => {
@@ -243,15 +249,16 @@ describe('convertJQToFlow', () => {
       expect(commentNodes).toHaveLength(1);
 
       const commentNode = commentNodes[0];
+      assert.isDefined(commentNode);
 
       // Comment should have an incoming edge (top handle)
-      const incomingEdge = result.edges.find((e) => e.target === commentNode!.id);
-      expect(incomingEdge).toBeDefined();
-      expect(incomingEdge!.targetHandle).toBe(JQHandleIdPrefix.Top);
+      const incomingEdge = result.edges.find((e) => e.target === commentNode.id);
+      assert.isDefined(incomingEdge);
+      expect(incomingEdge.targetHandle).toBe(JQHandleIdPrefix.Top);
 
       // Comment should have an outgoing edge (bottom handle) to next node
       const outgoingEdge = result.edges.find(
-        (e) => e.source === commentNode!.id && e.sourceHandle === JQHandleIdPrefix.Bottom,
+        (e) => e.source === commentNode.id && e.sourceHandle === JQHandleIdPrefix.Bottom,
       );
       expect(outgoingEdge).toBeDefined();
     });

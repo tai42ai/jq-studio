@@ -1,4 +1,4 @@
-import { memo, useEffect, useState } from 'react';
+import { memo, useState } from 'react';
 
 import { TextInput } from '../../primitives';
 
@@ -17,12 +17,15 @@ export const NumberValueInput = memo(
   ({ value, readOnly, onCommit, onFocus }: NumberValueInputProps) => {
     const [text, setText] = useState(() => String(value));
 
+    const [followedValue, setFollowedValue] = useState(value);
+
     // Follow the stored number when it changes from outside this input (type
     // switch, undo/redo) without overwriting a partial entry the user is typing.
-    useEffect(() => {
+    // `Object.is`, so a NaN is followed once rather than on every render.
+    if (!Object.is(value, followedValue)) {
+      setFollowedValue(value);
       if (Number(text) !== value) setText(String(value));
-      // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [value]);
+    }
 
     return (
       <TextInput

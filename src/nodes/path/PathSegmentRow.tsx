@@ -13,6 +13,34 @@ const getSegmentMode = (seg: PathSegment): SegmentMode =>
 
 const getArrayMode = (seg: PathSegment): ArrayMode => (seg.type === 'range' ? 'range' : 'index');
 
+interface ArrayBoundInputProps {
+  value: string;
+  onValueChange: (value: string) => void;
+  readOnly: boolean;
+  placeholder: string;
+  width: string;
+}
+
+/** The number input of an array segment: its index, or one end of its range. */
+const ArrayBoundInput = ({
+  value,
+  onValueChange,
+  readOnly,
+  placeholder,
+  width,
+}: ArrayBoundInputProps) => (
+  <TextInput
+    type="number"
+    value={value}
+    onChange={(e) => {
+      onValueChange(e.target.value);
+    }}
+    readOnly={readOnly}
+    placeholder={placeholder}
+    style={{ width }}
+  />
+);
+
 interface PathSegmentRowProps {
   seg: PathSegment;
   index: number;
@@ -79,40 +107,37 @@ export const PathSegmentRow = memo(
               />
 
               {arrMode === 'index' && (
-                <TextInput
-                  type="number"
+                <ArrayBoundInput
                   value={seg.value}
-                  onChange={(e) => {
-                    onUpdate(index, { value: e.target.value });
+                  onValueChange={(value) => {
+                    onUpdate(index, { value });
                   }}
                   readOnly={readOnly}
                   placeholder="0"
-                  style={{ width: '4rem' }}
+                  width="4rem"
                 />
               )}
 
               {arrMode === 'range' && (
                 <div className="jqs-jq-path__range">
-                  <TextInput
-                    type="number"
+                  <ArrayBoundInput
                     value={seg.value}
-                    onChange={(e) => {
-                      onUpdate(index, { value: e.target.value });
+                    onValueChange={(value) => {
+                      onUpdate(index, { value });
                     }}
                     readOnly={readOnly}
                     placeholder="0"
-                    style={{ width: '3.5rem' }}
+                    width="3.5rem"
                   />
                   <span className="jqs-jq-path__range-sep">:</span>
-                  <TextInput
-                    type="number"
+                  <ArrayBoundInput
                     value={seg.rangeEnd ?? ''}
-                    onChange={(e) => {
-                      onUpdate(index, { rangeEnd: e.target.value });
+                    onValueChange={(rangeEnd) => {
+                      onUpdate(index, { rangeEnd });
                     }}
                     readOnly={readOnly}
                     placeholder="5"
-                    style={{ width: '3.5rem' }}
+                    width="3.5rem"
                   />
                 </div>
               )}

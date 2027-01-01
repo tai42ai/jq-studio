@@ -1,15 +1,7 @@
 import '@xyflow/react/dist/style.css';
 import './transformers.css';
 
-import type {
-  Edge,
-  EdgeTypes,
-  Node,
-  NodeChange,
-  NodeTypes,
-  OnEdgesChange,
-  ReactFlowInstance,
-} from '@xyflow/react';
+import type { Edge, Node, NodeChange, OnEdgesChange, ReactFlowInstance } from '@xyflow/react';
 import {
   Background,
   BackgroundVariant,
@@ -26,13 +18,6 @@ import { useMemo, useRef } from 'react';
 import { CanvasFallbackPanel } from './CanvasFallbackPanel';
 import { CanvasToolbar } from './CanvasToolbar';
 import { jqNodeColorVar } from './colors';
-import type {
-  JqInputShapeDescriptor,
-  SampleInputProvider,
-  SampleVariablesProvider,
-  ServerValidateHook,
-} from './declaration';
-import { JQNodeType } from './enums';
 import type { ConnectionHandlers } from './hooks/use-connection-handlers';
 import { useConnectionHandlers } from './hooks/use-connection-handlers';
 import { useEdgeGradients } from './hooks/use-edge-gradients';
@@ -43,17 +28,9 @@ import { useInitialLoad } from './hooks/use-initial-load';
 import { useJqUndoRedo } from './hooks/use-jq-undo-redo';
 import { useNodePlacement } from './hooks/use-node-placement';
 import { useSaveShortcut } from './hooks/use-save-shortcut';
-import { JqGradientEdge } from './jq-gradient-edge';
-import { CommentNode } from './nodes/CommentNode';
-import { ConditionNode } from './nodes/ConditionNode';
-import { FunctionCallNode } from './nodes/FunctionCallNode';
-import { FunctionDeclNode } from './nodes/FunctionDeclNode';
-import { OperatorNode } from './nodes/OperatorNode';
-import { StartNode } from './nodes/StartNode';
-import { TryCatchNode } from './nodes/TryCatchNode';
-import { ValueNode } from './nodes/ValueNode';
+import { jqDefaultEdgeOptions, jqEdgeTypes, jqNodeTypes } from './jq-renderers';
 import { SnapshotProvider } from './SnapshotContext';
-import type { JQNodeData } from './types';
+import type { JQNodeData, TransformersProps } from './types';
 import type { ValidationErrorMap } from './utils/flow-validator';
 import { ValidationProvider } from './ValidationContext';
 
@@ -83,21 +60,6 @@ export const LOGIC_LESS_SAVE_MESSAGE =
   'A transformer needs at least one node that transforms the input before it can be saved — ' +
   'a canvas with only comments (or nothing) has no logic to run.';
 
-const nodeTypes: NodeTypes = {
-  [JQNodeType.Start]: StartNode,
-  [JQNodeType.FunctionDecl]: FunctionDeclNode,
-  [JQNodeType.FunctionCall]: FunctionCallNode,
-  [JQNodeType.Value]: ValueNode,
-  [JQNodeType.Operator]: OperatorNode,
-  [JQNodeType.Condition]: ConditionNode,
-  [JQNodeType.TryCatch]: TryCatchNode,
-  [JQNodeType.Comment]: CommentNode,
-};
-
-const edgeTypes: EdgeTypes = {
-  gradient: JqGradientEdge,
-};
-
 /** The fallback hint under each non-destructive notice — the text is preserved
  *  either way; only the lead-in punctuation differs between the two panels. */
 const UNFAITHFUL_FALLBACK_HINT =
@@ -105,30 +67,8 @@ const UNFAITHFUL_FALLBACK_HINT =
 const PARSE_FALLBACK_HINT =
   'Your expression is kept exactly as written. Edit it as text, or start a blank canvas.';
 
-interface TransformerCanvasProps {
-  className?: string;
-  initialExpression?: string;
-  onChange?: (expression: string) => void;
-  onSave?: (expression: string) => void;
+interface TransformerCanvasProps extends TransformersProps {
   onStartNodeChange?: (hasStart: boolean) => void;
-  onHasErrorsChange?: (hasErrors: boolean) => void;
-  onHasLogicNodeChange?: (hasLogicNode: boolean) => void;
-  onLogicLessSave?: () => void;
-  /** What `.` is for this field — seeds the Test panel and (later) the context
-   *  chip. Optional: absent = today's behaviour. */
-  shape?: JqInputShapeDescriptor;
-  /** Live sample-input provider; its defined result takes precedence over
-   *  `shape.sample` when seeding the Test panel. */
-  sampleInput?: SampleInputProvider;
-  /** Live sample-variables provider; its entries take precedence over each
-   *  variable's static `sample` when binding the Test run's `$name`s. */
-  sampleVariables?: SampleVariablesProvider;
-  /** Pluggable server-side validator surfaced in the Test panel when a host
-   *  provides one (a consumer's `serverValidate` hook). */
-  serverValidate?: ServerValidateHook;
-  /** Close the surrounding editor (the parse-failure fallback's primary action). */
-  onRequestClose?: () => void;
-  readOnly?: boolean;
 }
 
 interface CanvasFlowProps {
@@ -184,9 +124,9 @@ const CanvasFlow = ({
           nodesDraggable={!readOnly}
           nodesConnectable={!readOnly}
           deleteKeyCode={readOnly ? null : 'Backspace'}
-          nodeTypes={nodeTypes}
-          edgeTypes={edgeTypes}
-          defaultEdgeOptions={{ type: 'gradient' }}
+          nodeTypes={jqNodeTypes}
+          edgeTypes={jqEdgeTypes}
+          defaultEdgeOptions={jqDefaultEdgeOptions}
           fitView
         >
           <Background variant={BackgroundVariant.Dots} gap={16} size={1} />

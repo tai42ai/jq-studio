@@ -1,0 +1,8 @@
+{
+  "$schema": "https://unpkg.com/knip@6/schema-jsonc.json",
+  "entry": ["src/main.tsx!"],
+  // `!` marks what the production run reads: the page, and none of the code only the suite reads.
+  "project": ["**/*.{ts,tsx,js}", "src/**!"],
+  // A name its own module uses is not dead.
+  "ignoreExportsUsedInFile": true,
+}

@@ -1,11 +1,10 @@
-import { Position } from '@xyflow/react';
-import { Plus, Trash2 } from 'lucide-react';
+import { Plus } from 'lucide-react';
 import { memo } from 'react';
 
-import { JQHandleIdPrefix, JQNodeType } from '../../enums';
+import { JQHandleIdPrefix } from '../../enums';
 import { Button, TextInput } from '../../primitives';
 import type { ValueObjectField } from '../../types';
-import { TransformerHandle } from '../TransformerHandle';
+import { CollectionValueRow } from './CollectionValueRow';
 
 interface ObjectValueEditorProps {
   nodeId: string;
@@ -31,7 +30,16 @@ export const ObjectValueEditor = memo(
   }: ObjectValueEditorProps) => (
     <div className="jqs-jq-collection">
       {fields.map((field) => (
-        <div key={field.id} className="jqs-jq-collection__row">
+        <CollectionValueRow
+          key={field.id}
+          nodeId={nodeId}
+          handleId={`${JQHandleIdPrefix.Field}:${field.id}`}
+          readOnly={readOnly}
+          removeLabel="Remove field"
+          onRemove={() => {
+            onRemove(field.id);
+          }}
+        >
           <TextInput
             value={field.name}
             onChange={(e) => {
@@ -41,30 +49,7 @@ export const ObjectValueEditor = memo(
             readOnly={readOnly}
             placeholder="key"
           />
-          {!readOnly && (
-            <button
-              type="button"
-              onClick={() => {
-                onRemove(field.id);
-              }}
-              className="jqs-jq-icon-btn"
-              aria-label="Remove field"
-            >
-              <Trash2 className="jqs-jq-icon-sm" />
-            </button>
-          )}
-          <div className="jqs-jq-collection__handle">
-            <TransformerHandle
-              nodeId={nodeId}
-              nodeType={JQNodeType.Value}
-              position={Position.Right}
-              type="source"
-              handleType="source"
-              id={`${JQHandleIdPrefix.Field}:${field.id}`}
-              label=""
-            />
-          </div>
-        </div>
+        </CollectionValueRow>
       ))}
       {!readOnly && (
         <Button onClick={onAdd} style={{ width: '100%', justifyContent: 'center' }}>

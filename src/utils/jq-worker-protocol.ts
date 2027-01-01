@@ -11,7 +11,7 @@ import type { JqResult } from './jq-loader';
 
 /** A request to evaluate a jq expression against a JSON input STRING, mirroring
  *  {@link runJq} — the Test panel's Run action. */
-export interface RunJqRequest {
+interface RunJqRequest {
   readonly id: number;
   readonly kind: 'runJq';
   readonly expression: string;
@@ -20,7 +20,7 @@ export interface RunJqRequest {
 
 /** A request to run a jq program against an already-parsed input VALUE, mirroring
  *  {@link runJqValue} — the executor the faithfulness oracle battery drives. */
-export interface RunJqValueRequest {
+interface RunJqValueRequest {
   readonly id: number;
   readonly kind: 'runJqValue';
   readonly program: string;
@@ -30,7 +30,7 @@ export interface RunJqValueRequest {
 export type JqWorkerRequest = RunJqRequest | RunJqValueRequest;
 
 /** The worker builds the whole {@link JqResult} for a runJq request. */
-export interface RunJqResponse {
+interface RunJqResponse {
   readonly id: number;
   readonly kind: 'runJq';
   readonly result: JqResult;
@@ -39,7 +39,7 @@ export interface RunJqResponse {
 /** A runJqValue response: the program's value, or the jq error it threw. The
  *  oracle needs the error/no-error distinction, so it is carried explicitly
  *  rather than collapsed into a result field. */
-export type RunJqValueResponse =
+type RunJqValueResponse =
   | { readonly id: number; readonly kind: 'runJqValue'; readonly ok: true; readonly value: unknown }
   | {
       readonly id: number;

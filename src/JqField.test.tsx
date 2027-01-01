@@ -4,7 +4,7 @@
  * button through `PrimitivesProvider` (the injection seam).
  */
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import { assert, describe, expect, it, vi } from 'vitest';
 
 // The Test panel preloads the jq WASM runner on open; jsdom has no WASM fetch, so
 // stub the runner (the seed path under test needs no evaluation) — mirrors
@@ -252,7 +252,8 @@ describe('JqField', () => {
       // and the label→control association survives (label points at the control id).
       const control = screen.getByLabelText('Transform');
       expect(control).toHaveAttribute('id', 'expr');
-      const label = document.querySelector('.jqs-field__label')!;
+      const label = document.querySelector('.jqs-field__label');
+      assert.isNotNull(label);
       expect(label).toHaveTextContent('Transform');
       expect(label).toHaveClass('jqs-visually-hidden');
       expect(label.getAttribute('for')).toBe('expr');
@@ -278,7 +279,8 @@ describe('JqField', () => {
 
     it('non-compact (default) renders the visible label and a text button — the regression floor', () => {
       render(<JqField label="Transform" value=".a" onChange={vi.fn()} />);
-      const label = document.querySelector('.jqs-field__label')!;
+      const label = document.querySelector('.jqs-field__label');
+      assert.isNotNull(label);
       expect(label).toHaveTextContent('Transform');
       expect(label).not.toHaveClass('jqs-visually-hidden');
       expect(document.querySelector('.jqs-field')).not.toHaveClass('jqs-field--compact');

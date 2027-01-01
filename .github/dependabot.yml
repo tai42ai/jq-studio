@@ -4,6 +4,9 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    # Moves with the shared lints' own update, never alone.
+    ignore:
+      - dependency-name: tai42ai/tai42-lint
     groups:
       github-actions:
         patterns:
@@ -12,6 +15,13 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    # Move together with the shared lints' own update, never alone.
+    ignore:
+      - dependency-name: '@tai42/lint'
+      - dependency-name: eslint
+      - dependency-name: prettier
+      - dependency-name: typescript
+      - dependency-name: knip
     groups:
       react:
         patterns:
@@ -23,6 +33,13 @@ updates:
     directory: /e2e
     schedule:
       interval: weekly
+    # Move together with the shared lints' own update, never alone.
+    ignore:
+      - dependency-name: '@tai42/lint'
+      - dependency-name: eslint
+      - dependency-name: prettier
+      - dependency-name: typescript
+      - dependency-name: knip
     groups:
       react:
         patterns:

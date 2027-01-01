@@ -24,6 +24,34 @@ interface CollapsedHandlesProps {
   handles: CollapsedHandleConfig[];
 }
 
+/** The handles of one card edge, stacked; nothing when that edge has none. */
+const HandleStack = ({
+  side,
+  nodeId,
+  nodeType,
+  handles,
+}: CollapsedHandlesProps & { side: 'left' | 'right' }) => {
+  if (handles.length === 0) return null;
+
+  return (
+    <div className={`jqs-jq-node__collapsed-handles jqs-jq-node__collapsed-handles--${side}`}>
+      {handles.map((h) => (
+        <TransformerHandle
+          key={h.id}
+          nodeId={nodeId}
+          nodeType={nodeType}
+          position={h.position}
+          type={h.type}
+          handleType={h.handleType}
+          id={h.id}
+          label={h.label ?? jqPortLabel(h.id) ?? ''}
+          labelOutside
+        />
+      ))}
+    </div>
+  );
+};
+
 /**
  * Renders all side handles stacked along the card edge for collapsed nodes.
  * Left handles stack at the left edge, right handles at the right edge.
@@ -42,44 +70,10 @@ export const CollapsedHandles = ({ nodeId, nodeType, handles }: CollapsedHandles
   const leftHandles = handles.filter((h) => h.position === Position.Left);
   const rightHandles = handles.filter((h) => h.position === Position.Right);
 
-  if (leftHandles.length === 0 && rightHandles.length === 0) return null;
-
   return (
     <>
-      {leftHandles.length > 0 && (
-        <div className="jqs-jq-node__collapsed-handles jqs-jq-node__collapsed-handles--left">
-          {leftHandles.map((h) => (
-            <TransformerHandle
-              key={h.id}
-              nodeId={nodeId}
-              nodeType={nodeType}
-              position={h.position}
-              type={h.type}
-              handleType={h.handleType}
-              id={h.id}
-              label={h.label ?? jqPortLabel(h.id) ?? ''}
-              labelOutside
-            />
-          ))}
-        </div>
-      )}
-      {rightHandles.length > 0 && (
-        <div className="jqs-jq-node__collapsed-handles jqs-jq-node__collapsed-handles--right">
-          {rightHandles.map((h) => (
-            <TransformerHandle
-              key={h.id}
-              nodeId={nodeId}
-              nodeType={nodeType}
-              position={h.position}
-              type={h.type}
-              handleType={h.handleType}
-              id={h.id}
-              label={h.label ?? jqPortLabel(h.id) ?? ''}
-              labelOutside
-            />
-          ))}
-        </div>
-      )}
+      <HandleStack side="left" nodeId={nodeId} nodeType={nodeType} handles={leftHandles} />
+      <HandleStack side="right" nodeId={nodeId} nodeType={nodeType} handles={rightHandles} />
     </>
   );
 };

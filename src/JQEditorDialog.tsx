@@ -14,7 +14,7 @@
  * editor's save shortcut stays muted and Cmd/Ctrl+S saves the expression here.
  */
 import { AlertCircle, Save, X } from 'lucide-react';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 
 import type {
   JqInputShapeDescriptor,
@@ -225,27 +225,31 @@ export const JQEditorDialog = ({
   // the loaded graph — which can differ harmlessly from `initialExpression` (a
   // faithful reformat). Comparing edits against THAT baseline, not the raw input,
   // keeps a pure round-trip from reading as an unsaved change.
-  const baselineRef = useRef<string | null>(null);
+  const [baseline, setBaseline] = useState<string | null>(null);
+  const [session, setSession] = useState({ open, initialExpression });
 
-  useEffect(() => {
+  // Each open, and a new initial expression while open, starts from a clean slate.
+  if (open !== session.open || initialExpression !== session.initialExpression) {
+    setSession({ open, initialExpression });
     if (open) {
       setCurrentExpression(initialExpression);
       setSaveError(null);
       setConfirmDiscard(false);
-      baselineRef.current = null;
+      setBaseline(null);
     }
-  }, [initialExpression, open]);
+  }
 
   // Track the round-trip baseline, then the user's edits against it.
   const handleExpressionChange = useCallback((expression: string) => {
-    baselineRef.current ??= expression;
+    setBaseline((current) => current ?? expression);
     setCurrentExpression(expression);
   }, []);
 
   // A save refused for being logic-less clears itself once a logic node exists.
-  useEffect(() => {
-    if (hasLogicNode) setSaveError(null);
-  }, [hasLogicNode]);
+  const handleHasLogicNodeChange = useCallback((next: boolean) => {
+    setHasLogicNode(next);
+    if (next) setSaveError(null);
+  }, []);
 
   // Drive the open-gate so the outer editor's save shortcut stays muted.
   useEffect(() => {
@@ -276,14 +280,13 @@ export const JQEditorDialog = ({
   // an unsaved edit is never dropped silently — a changed expression prompts a
   // confirm; a clean editor (or read-only viewer) closes straight through.
   const requestClose = useCallback(() => {
-    const dirty =
-      !readOnly && baselineRef.current !== null && currentExpression !== baselineRef.current;
+    const dirty = !readOnly && baseline !== null && currentExpression !== baseline;
     if (dirty) {
       setConfirmDiscard(true);
       return;
     }
     onClose();
-  }, [readOnly, currentExpression, onClose]);
+  }, [readOnly, baseline, currentExpression, onClose]);
 
   // An em-dash separates the field's own label from the mode suffix so a long
   // field title never runs straight into the word "Editor"/"Viewer" as one string.
@@ -329,7 +332,7 @@ export const JQEditorDialog = ({
         onExpressionChange={handleExpressionChange}
         onSave={handleSave}
         onHasErrorsChange={setHasErrors}
-        onHasLogicNodeChange={setHasLogicNode}
+        onHasLogicNodeChange={handleHasLogicNodeChange}
         onLogicLessSave={refuseLogicLessSave}
         onRequestClose={requestClose}
         shape={shape}

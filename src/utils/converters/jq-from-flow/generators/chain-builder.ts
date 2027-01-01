@@ -2,11 +2,12 @@
  * @fileoverview Chain expression builder.
  */
 
-import { JQHandleIdPrefix, JQNodeType } from '../../../../enums';
+import { JQNodeType } from '../../../../enums';
 import { type JQEdge, type JQNode } from '../../../../types';
 import { type ConversionContext } from '../types';
 import { classifyEdge } from '../utils/edge-classifier';
 import { commentParts, type ExpressionPart, joinExpressionParts } from '../utils/expression-parts';
+import { isOperatorOperandEdge } from '../utils/operand-chain';
 import { findOutermostOperator, findPipeChainEnd } from '../utils/operator-resolver';
 import { edgeTargetNode, enterChainNode, validateVariableName } from '../utils/validators';
 import { shouldCreateVariable } from '../utils/variable-checker';
@@ -100,11 +101,7 @@ export function walkChain(
 
     const outgoingEdges = context.edgesBySource.get(currentNode.id) ?? [];
 
-    const hasOperatorEdge = outgoingEdges.some(
-      (e) =>
-        (e.sourceHandle ?? '').startsWith(JQHandleIdPrefix.OperatorLeft) ||
-        (e.sourceHandle ?? '').startsWith(JQHandleIdPrefix.OperatorRight),
-    );
+    const hasOperatorEdge = outgoingEdges.some(isOperatorOperandEdge);
 
     let nodeExpr: string;
     let pipeChainEndNode: JQNode = currentNode;

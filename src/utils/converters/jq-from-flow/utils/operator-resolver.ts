@@ -3,18 +3,10 @@
  */
 
 import { JQHandleIdPrefix } from '../../../../enums';
-import { type JQEdge, type JQNode } from '../../../../types';
+import { type JQNode } from '../../../../types';
 import { type ConversionContext } from '../types';
-import { classifyEdge } from './edge-classifier';
-import { edgeTargetNode, enterChainNode } from './validators';
-
-/** Reports whether an edge leaves a node through an operator operand handle. */
-function isOperatorOperandEdge(edge: JQEdge): boolean {
-  return (
-    (edge.sourceHandle ?? '').startsWith(JQHandleIdPrefix.OperatorLeft) ||
-    (edge.sourceHandle ?? '').startsWith(JQHandleIdPrefix.OperatorRight)
-  );
-}
+import { isOperatorOperandEdge, operandPipeChain } from './operand-chain';
+import { edgeTargetNode } from './validators';
 
 /**
  * Marks every operator nested inside `container`'s operand that starts at
@@ -189,44 +181,7 @@ export function findOutermostOperator(nodeId: string, context: ConversionContext
  *   chain that loops has no end to find
  */
 export function findPipeChainEnd(node: JQNode, context: ConversionContext): JQNode {
-  // Named nodes create `as $var` — their bottom edge is the main chain
-  // continuation, not part of the operand pipe chain.
-  if (node.data.name) return node;
-
-  // Edge creation order check: if the entry node's bottom edge appears after
-  // all operator edges, it was created by an outer Pipe AFTER the operator,
-  // meaning it's the main chain continuation — not part of the operand.
-  const entryOutgoing = context.edgesBySource.get(node.id) ?? [];
-  const entryBottomEdge = entryOutgoing.find((e) => classifyEdge(e).isBottomHandle);
-  if (entryBottomEdge) {
-    const opEdges = entryOutgoing.filter(isOperatorOperandEdge);
-    if (opEdges.length > 0) {
-      const bottomIdx = entryOutgoing.indexOf(entryBottomEdge);
-      const lastOpIdx = Math.max(...opEdges.map((e) => entryOutgoing.indexOf(e)));
-      if (bottomIdx > lastOpIdx) {
-        return node;
-      }
-    }
-  }
-
-  const visited = new Set<string>([node.id]);
-  let current = node;
-
-  for (;;) {
-    const outgoing = context.edgesBySource.get(current.id) ?? [];
-    const bottomEdge = outgoing.find((e) => classifyEdge(e).isBottomHandle);
-    if (!bottomEdge) break;
-
-    const nextNode = edgeTargetNode(context, bottomEdge);
-
-    // Stop if next node has its own operator connections
-    const nextOutgoing = context.edgesBySource.get(nextNode.id) ?? [];
-    const nextHasOpEdge = nextOutgoing.some(isOperatorOperandEdge);
-    if (nextHasOpEdge) break;
-
-    enterChainNode(visited, nextNode, bottomEdge);
-    current = nextNode;
-  }
-
-  return current;
+  let end = node;
+  for (const chainNode of operandPipeChain(node, context)) end = chainNode;
+  return end;
 }

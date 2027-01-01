@@ -43,7 +43,9 @@ describe('jq-eval worker shell', () => {
     const result = { success: true, output: '5', durationMs: 1 };
     runJq.mockResolvedValue(result);
     dispatch({ id: 7, kind: 'runJq', expression: '.a', jsonInput: '{"a":5}' });
-    await vi.waitFor(() => expect(posted).toHaveLength(1));
+    await vi.waitFor(() => {
+      expect(posted).toHaveLength(1);
+    });
     expect(runJq).toHaveBeenCalledWith('.a', '{"a":5}');
     expect(posted[0]).toEqual({ id: 7, kind: 'runJq', result });
   });
@@ -51,14 +53,18 @@ describe('jq-eval worker shell', () => {
   it('answers a runJqValue request with the value', async () => {
     runJqValue.mockResolvedValue({ ok: 1 });
     dispatch({ id: 9, kind: 'runJqValue', program: '.', input: { ok: 1 } });
-    await vi.waitFor(() => expect(posted).toHaveLength(1));
+    await vi.waitFor(() => {
+      expect(posted).toHaveLength(1);
+    });
     expect(posted[0]).toEqual({ id: 9, kind: 'runJqValue', ok: true, value: { ok: 1 } });
   });
 
   it('reports a runJqValue jq error as { ok: false, error }', async () => {
     runJqValue.mockRejectedValue(new Error('jq: error'));
     dispatch({ id: 3, kind: 'runJqValue', program: '.(', input: null });
-    await vi.waitFor(() => expect(posted).toHaveLength(1));
+    await vi.waitFor(() => {
+      expect(posted).toHaveLength(1);
+    });
     expect(posted[0]).toEqual({ id: 3, kind: 'runJqValue', ok: false, error: 'jq: error' });
   });
 });

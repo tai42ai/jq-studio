@@ -183,7 +183,9 @@ test.describe('the theme contract: an ancestor data-theme governs the portalled 
 
   test('light stamp wins over an OS dark preference', async ({ page }) => {
     await page.emulateMedia({ colorScheme: 'dark' });
-    await page.evaluate(() => document.documentElement.setAttribute('data-theme', 'light'));
+    await page.evaluate(() => {
+      document.documentElement.setAttribute('data-theme', 'light');
+    });
     await openEditor(page);
     // The canvas root resolves the LIGHT ground, not the OS-preferred dark one.
     expect(await editorRootBg(page)).toBe('#ffffff');
@@ -191,7 +193,9 @@ test.describe('the theme contract: an ancestor data-theme governs the portalled 
 
   test('dark stamp wins over an OS light preference', async ({ page }) => {
     await page.emulateMedia({ colorScheme: 'light' });
-    await page.evaluate(() => document.documentElement.setAttribute('data-theme', 'dark'));
+    await page.evaluate(() => {
+      document.documentElement.setAttribute('data-theme', 'dark');
+    });
     await openEditor(page);
     // The canvas root resolves the DARK ground, not the OS-preferred light one.
     expect(await editorRootBg(page)).toBe('#0c0e12');

@@ -22,13 +22,14 @@
  * rather than the consumer's origin root, and the bundled jq.wasm must never ship
  * without its NOTICE and THIRD-PARTY-LICENSES attribution.
  */
-import { createHash } from 'node:crypto';
-import { fileURLToPath } from 'node:url';
-import { dirname, resolve } from 'node:path';
-import { copyFileSync, existsSync, readFileSync, readdirSync, rmSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
-import { build } from 'vite';
+import { createHash } from 'node:crypto';
+import { copyFileSync, existsSync, readdirSync, readFileSync, rmSync } from 'node:fs';
+import { dirname, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
 import react from '@vitejs/plugin-react';
+import { build } from 'vite';
 
 const scriptDir = dirname(fileURLToPath(import.meta.url));
 const repoRoot = resolve(scriptDir, '..');
@@ -48,6 +49,7 @@ const EXTERNAL = [
   'clsx',
 ];
 
+/** @param {string} id */
 function isExternal(id) {
   if (EXTERNAL.includes(id)) return true;
   return id.startsWith('@radix-ui/');
@@ -171,6 +173,7 @@ function assertEmit() {
     throw new Error('build assertion failed:\n' + violations.map((v) => `  - ${v}`).join('\n'));
   }
 
+  /** @param {string} file */
   const sha = (file) =>
     'sha256-' +
     createHash('sha256')

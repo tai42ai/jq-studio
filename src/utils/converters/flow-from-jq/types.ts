@@ -61,32 +61,32 @@ export type ASTNode =
   | ASTTryCatchNode
   | ASTCommentNode;
 
-export interface ASTIdentityNode {
+interface ASTIdentityNode {
   type: 'Identity';
   value: '.';
 }
 
-export interface ASTStringNode {
+interface ASTStringNode {
   type: 'String';
   value: string;
 }
 
-export interface ASTNumberNode {
+interface ASTNumberNode {
   type: 'Number';
   value: number;
 }
 
-export interface ASTBooleanNode {
+interface ASTBooleanNode {
   type: 'Boolean';
   value: boolean;
 }
 
-export interface ASTNullNode {
+interface ASTNullNode {
   type: 'Null';
   value: null;
 }
 
-export interface ASTPathNode {
+interface ASTPathNode {
   type: 'Path';
   value: string;
 }
@@ -102,7 +102,7 @@ export interface ASTVariableNode {
   path?: string;
 }
 
-export interface ASTFunctionCallNode {
+interface ASTFunctionCallNode {
   type: 'FunctionCall';
   name: string;
   args: ASTNode[];

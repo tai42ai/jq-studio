@@ -20,7 +20,7 @@ import { TransformerNode } from './TransformerNode';
 type FunctionDeclNodeProps = NodeProps<Node<JQFunctionDeclData>>;
 
 export const FunctionDeclNode = memo(({ id, data, selected }: FunctionDeclNodeProps) => {
-  const { setNodes } = useReactFlow<Node<JQFunctionDeclData>>();
+  const { updateNodeData } = useReactFlow<Node<JQFunctionDeclData>>();
   const takeSnapshot = useSnapshot();
   const readOnly = useTransformerReadOnly();
   const parameters = data.parameters ?? [];
@@ -29,15 +29,9 @@ export const FunctionDeclNode = memo(({ id, data, selected }: FunctionDeclNodePr
 
   const mutateParams = useCallback(
     (reduce: (params: string[]) => string[]) => {
-      setNodes((nodes) =>
-        nodes.map((node) =>
-          node.id === id
-            ? { ...node, data: { ...node.data, parameters: reduce(node.data.parameters ?? []) } }
-            : node,
-        ),
-      );
+      updateNodeData(id, (node) => ({ parameters: reduce(node.data.parameters ?? []) }));
     },
-    [id, setNodes],
+    [id, updateNodeData],
   );
 
   const addParameter = useCallback(() => {

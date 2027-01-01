@@ -75,7 +75,7 @@ describe('jq worker client — fallback (no worker)', () => {
   });
 
   it('warns once and falls back when the factory throws', async () => {
-    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
     setJqWorkerFactory(() => {
       throw new Error('boom');
     });
@@ -151,7 +151,7 @@ describe('jq worker client — deadline terminate', () => {
 
   it('rejects a runaway runJqValue with JqTimeoutError at the deadline', async () => {
     const fake = new FakeWorker();
-    fake.responder = () => {};
+    fake.responder = () => undefined;
     setJqWorkerFactory(() => fake as unknown as Worker);
     await expect(runJqValueViaWorker('def f: f; f', null, 15)).rejects.toBeInstanceOf(
       JqTimeoutError,
@@ -163,7 +163,7 @@ describe('jq worker client — deadline terminate', () => {
 describe('jq worker client — worker runtime error', () => {
   it('re-runs a pending request on the main thread when the worker errors', async () => {
     const fake = new FakeWorker();
-    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
     fake.responder = () => {
       // The worker crashes instead of answering; the client must recover the
       // pending request on the main thread rather than hang the panel.

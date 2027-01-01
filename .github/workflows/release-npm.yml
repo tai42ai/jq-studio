@@ -40,15 +40,8 @@ jobs:
             echo "::error::package version ${v} != tag ${tag}"; exit 1
           fi
       - run: pnpm install --frozen-lockfile
-      # The same gates ci.yml runs, re-verified against the tagged commit, so a
-      # published version only ever ships code that typechecked, linted and tested
-      # clean and produced a valid dist.
-      - name: Typecheck
-        run: pnpm typecheck
-      - name: Lint
-        run: pnpm lint
-      - name: Format
-        run: pnpm format:check
+      # The tests and the build run again on the tagged commit, so a published version
+      # only ever ships code that tested clean and produced a valid dist.
       - name: Test
         run: pnpm test
       - name: Build

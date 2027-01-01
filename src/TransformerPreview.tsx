@@ -10,40 +10,15 @@
 import '@xyflow/react/dist/style.css';
 import './transformers.css';
 
-import type { EdgeTypes, NodeTypes } from '@xyflow/react';
 import { Background, BackgroundVariant, ReactFlow, ReactFlowProvider } from '@xyflow/react';
 
 import { PreviewPlaceholder } from './components/PreviewPlaceholder';
-import { JQNodeType } from './enums';
 import { usePreviewStatus } from './hooks/use-preview-status';
-import { JqGradientEdge } from './jq-gradient-edge';
-import { CommentNode } from './nodes/CommentNode';
-import { ConditionNode } from './nodes/ConditionNode';
-import { FunctionCallNode } from './nodes/FunctionCallNode';
-import { FunctionDeclNode } from './nodes/FunctionDeclNode';
-import { OperatorNode } from './nodes/OperatorNode';
-import { StartNode } from './nodes/StartNode';
-import { TryCatchNode } from './nodes/TryCatchNode';
-import { ValueNode } from './nodes/ValueNode';
+import { jqDefaultEdgeOptions, jqEdgeTypes, jqNodeTypes } from './jq-renderers';
 import { SnapshotProvider } from './SnapshotContext';
 import { TransformerProvider } from './TransformerContext';
 import type { ValidationErrorMap } from './utils/flow-validator';
 import { ValidationProvider } from './ValidationContext';
-
-const nodeTypes: NodeTypes = {
-  [JQNodeType.Start]: StartNode,
-  [JQNodeType.FunctionDecl]: FunctionDeclNode,
-  [JQNodeType.FunctionCall]: FunctionCallNode,
-  [JQNodeType.Value]: ValueNode,
-  [JQNodeType.Operator]: OperatorNode,
-  [JQNodeType.Condition]: ConditionNode,
-  [JQNodeType.TryCatch]: TryCatchNode,
-  [JQNodeType.Comment]: CommentNode,
-};
-
-const edgeTypes: EdgeTypes = {
-  gradient: JqGradientEdge,
-};
 
 const EMPTY_VALIDATION: ValidationErrorMap = new Map();
 const NOOP = () => undefined;
@@ -84,9 +59,9 @@ export const TransformerPreview = ({
               <ReactFlow
                 nodes={nodes}
                 edges={edges}
-                nodeTypes={nodeTypes}
-                edgeTypes={edgeTypes}
-                defaultEdgeOptions={{ type: 'gradient' }}
+                nodeTypes={jqNodeTypes}
+                edgeTypes={jqEdgeTypes}
+                defaultEdgeOptions={jqDefaultEdgeOptions}
                 nodesDraggable={false}
                 nodesConnectable={false}
                 elementsSelectable={false}
