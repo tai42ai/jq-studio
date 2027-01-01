@@ -10,7 +10,7 @@ import { type JQConditionData, type JQNode } from '../../../../types';
 import { type ConversionContext } from '../types';
 import { makeIndent } from '../utils/formatter';
 import { edgeTargetNode } from '../utils/validators';
-import { buildBranchChainExpression, type NodeExpressionFn } from './branch-chain-builder';
+import { buildBranchChainExpression, type NodeExpressionFn } from './chain-builder';
 
 /**
  * Generates a jq expression for a Condition node.

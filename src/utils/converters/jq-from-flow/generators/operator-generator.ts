@@ -4,16 +4,12 @@
 
 import { JQHandleIdPrefix, JQNodeType } from '../../../../enums';
 import { type JQEdge, type JQNode, type JQOperatorData } from '../../../../types';
-import {
-  asTerm,
-  commentParts,
-  type ExpressionPart,
-  joinExpressionParts,
-} from '../expression-builder';
 import { type ConversionContext } from '../types';
 import { classifyEdge } from '../utils/edge-classifier';
+import { commentParts, type ExpressionPart, joinExpressionParts } from '../utils/expression-parts';
+import { asTerm } from '../utils/term-wrapper';
 import { edgeSourceNode, edgeTargetNode, enterChainNode } from '../utils/validators';
-import { type NodeExpressionFn } from './branch-chain-builder';
+import { type NodeExpressionFn } from './chain-builder';
 
 /** Reports whether a source handle is an operator's left or right operand handle. */
 function isOperatorHandle(handle: string | null | undefined): boolean {

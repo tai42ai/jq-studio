@@ -5,12 +5,13 @@
  */
 
 import { type JQEdge, type JQNode } from '../../../types';
-import { buildMainExpression, shouldCreateVariable } from './expression-builder';
+import { buildMainExpression } from './expression-builder';
 import { generateFunctionDeclarations } from './generators/function-generator';
 import { generateNodeExpression } from './generators/node-generator';
 import { type ConversionContext } from './types';
 import { buildEdgeMaps } from './utils/edge-classifier';
 import { findStartNode, validateInputs } from './utils/validators';
+import { shouldCreateVariable } from './utils/variable-checker';
 
 /**
  * Converts a visual JQ flow graph to a jq expression string.

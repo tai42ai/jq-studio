@@ -7,10 +7,10 @@
 
 import { JQHandleIdPrefix } from '../../../../enums';
 import { type JQNode } from '../../../../types';
-import { asTerm } from '../expression-builder';
 import { type ConversionContext } from '../types';
+import { asTerm } from '../utils/term-wrapper';
 import { edgeTargetNode } from '../utils/validators';
-import { buildBranchChainExpression, type NodeExpressionFn } from './branch-chain-builder';
+import { buildBranchChainExpression, type NodeExpressionFn } from './chain-builder';
 
 /**
  * Generates a jq expression for a TryCatch node.
