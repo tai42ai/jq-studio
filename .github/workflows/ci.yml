@@ -24,7 +24,7 @@ jobs:
   # version fields of package manifests). The heavy browser e2e lane gates on this
   # output so a release train and the version-bump merge to main do not re-run it
   # for a change that alters no shipped code. Fail-safe: any case it cannot classify
-  # leaves version_only=false, so the heavy lane runs.
+  # leaves version_only=false, so the heavy lane runs, or fails this job.
   changes:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
@@ -61,7 +61,8 @@ jobs:
           if [[ -z "${base}" || "${base}" =~ ^0+$ ]]; then emit false; exit 0; fi
           if ! git rev-parse -q --verify "${base}^{commit}" >/dev/null; then emit false; exit 0; fi
 
-          mapfile -t files < <(git diff --name-only "${base}" "${head}")
+          # A rename is listed as both its names, so the file that went is seen.
+          mapfile -t files < <(git diff --no-renames --name-only "${base}" "${head}")
           if [[ ${#files[@]} -eq 0 ]]; then emit false; exit 0; fi
 
           version_only=true
@@ -69,16 +70,21 @@ jobs:
             [[ -z "${f}" ]] && continue
             case "${f}" in
               CHANGELOG.md|*/CHANGELOG.md|.release-please-manifest.json) continue ;;
+              package.json|*/package.json) ;;
+              *) version_only=false; break ;;
             esac
-            # Every added/removed content line in this file must be a version stamp.
+            # Every added/removed content line in this file must be a version stamp, and there
+            # must be one: a binary file shows none. A file that is new, gone or has another
+            # mode is a change of its own.
+            diff="$(git diff --unified=0 "${base}" "${head}" -- "${f}")"
+            # The changed lines stand after the file's header, which ends at the first @@.
+            lines="$(sed '1,/^@@/d' <<<"${diff}" | grep -E '^[+-]' || true)"
+            if [[ -z "${lines}" ]] || grep -Eq '^(old|new file|deleted file) mode ' <<<"${diff}"; then version_only=false; break; fi
             while IFS= read -r line; do
               content="${line:1}"
-              if printf '%s' "${content}" | grep -Eq '^[[:space:]]*version[[:space:]]*=[[:space:]]*"[^"]*"[[:space:]]*$'; then continue; fi
-              if printf '%s' "${content}" | grep -Eq '^[[:space:]]*(version|appVersion)[[:space:]]*:'; then continue; fi
               if printf '%s' "${content}" | grep -Eq '^[[:space:]]*"version"[[:space:]]*:[[:space:]]*"[^"]*",?[[:space:]]*$'; then continue; fi
-              case "${content}" in *x-release-please-version*) continue ;; esac
               version_only=false; break
-            done < <(git diff --unified=0 "${base}" "${head}" -- "${f}" | grep -E '^[+-]' | grep -Ev '^(\+\+\+|---)' || true)
+            done <<<"${lines}"
             [[ "${version_only}" == false ]] && break
           done
 
