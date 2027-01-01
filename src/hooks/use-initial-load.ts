@@ -40,6 +40,34 @@ export interface InitialLoadState {
   startEmpty: () => void;
 }
 
+/** The expression the canvas mounted with, as far as it can be read at once. */
+type Entry =
+  /** No graph to load: a from-scratch canvas emits at once, since its empty-graph
+   *  state IS the honest baseline — a first node the author then adds is a real
+   *  edit that SHOULD prompt on close. */
+  | { kind: 'empty' }
+  | { kind: 'unparseable' }
+  | {
+      kind: 'graph';
+      expression: string;
+      declaredVariables: readonly string[];
+      nodes: JQNode[];
+      edges: JQEdge[];
+    };
+
+const readEntry = (expression: string | undefined, declaredVariables: readonly string[]): Entry => {
+  if (!expression?.trim()) return { kind: 'empty' };
+  try {
+    const { nodes, edges } = convertJQToFlow(expression, declaredVariables);
+    return { kind: 'graph', expression, declaredVariables, nodes, edges };
+  } catch (e) {
+    // A parse failure must NOT silently blank the canvas (a later one-node save
+    // would overwrite the author's expression). Surface the fallback instead.
+    console.error('[TransformerCanvas] Failed to load initial expression:', e);
+    return { kind: 'unparseable' };
+  }
+};
+
 export const useInitialLoad = ({
   initialExpression,
   declaredVariables,
@@ -48,33 +76,17 @@ export const useInitialLoad = ({
   nodeCountersRef,
   scheduleFit,
 }: InitialLoadParams): InitialLoadState => {
+  // Read once per mount: the dialog remounts the canvas on each open, and a later
+  // change of the initial expression must not replace the graph being edited.
+  const [entry] = useState(() => readEntry(initialExpression, declaredVariables));
   const [entryUnfaithful, setEntryUnfaithful] = useState(false);
-  const [parseFailed, setParseFailed] = useState(false);
-  const [initialLoadSettled, setInitialLoadSettled] = useState(false);
+  const [parseFailed, setParseFailed] = useState(entry.kind === 'unparseable');
+  const [initialLoadSettled, setInitialLoadSettled] = useState(entry.kind !== 'graph');
 
-  // Load the initial expression once on mount (the dialog remounts the canvas
-  // on each open, so this runs fresh per open).
   useEffect(() => {
-    // An empty field has no graph to load: settle at once so a from-scratch
-    // canvas still emits (its empty-graph state IS the honest baseline — a first
-    // node the author then adds is a real edit that SHOULD prompt on close).
-    if (!initialExpression?.trim()) {
-      setInitialLoadSettled(true);
-      return;
-    }
-    let loaded: { nodes: JQNode[]; edges: JQEdge[] };
-    try {
-      loaded = convertJQToFlow(initialExpression, declaredVariables);
-    } catch (e) {
-      // A parse failure must NOT silently blank the canvas (a later one-node save
-      // would overwrite the author's expression). Surface the fallback instead.
-      console.error('[TransformerCanvas] Failed to load initial expression:', e);
-      setParseFailed(true);
-      setInitialLoadSettled(true);
-      return;
-    }
+    if (entry.kind !== 'graph') return;
     let cancelled = false;
-    void roundTripVerdict(initialExpression, declaredVariables)
+    void roundTripVerdict(entry.expression, entry.declaredVariables)
       .then((verdict) => {
         if (cancelled) return;
         if (verdict === 'unfaithful') {
@@ -82,8 +94,8 @@ export const useInitialLoad = ({
           setInitialLoadSettled(true);
           return;
         }
-        setNodes(loaded.nodes);
-        setEdges(loaded.edges);
+        setNodes(entry.nodes);
+        setEdges(entry.edges);
         nodeCountersRef.current = {};
         scheduleFit();
         // Settle only now the real graph is committed, so the FIRST emission the
@@ -99,8 +111,7 @@ export const useInitialLoad = ({
     return () => {
       cancelled = true;
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [entry, setNodes, setEdges, nodeCountersRef, scheduleFit]);
 
   // The author's explicit opt-in to discard the loaded expression and build
   // afresh — the ONLY path from either non-destructive fallback to an editable

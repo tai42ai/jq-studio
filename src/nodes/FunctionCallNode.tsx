@@ -15,6 +15,7 @@ import { customFunctionDefs } from '../utils/graph-scope';
 import type { CollapsedHandleConfig } from './CollapsedHandles';
 import { CollapsedHandles } from './CollapsedHandles';
 import { FunctionCallForm } from './function-call/FunctionCallForm';
+import { operandCollapsedHandles } from './operand-collapsed-handles';
 import { TransformerNode } from './TransformerNode';
 import { useNodeConnectionState } from './useNodeConnectionState';
 
@@ -50,23 +51,8 @@ const buildCollapsedHandles = ({
       type: 'source',
       handleType: 'source',
     },
+    ...operandCollapsedHandles(id, { isChildNode, hasOperatorConnection, hasTopConnection }),
   ];
-  if (!isChildNode || hasOperatorConnection) {
-    if (!hasTopConnection) {
-      handles.push({
-        id: `${JQHandleIdPrefix.OperatorLeft}:${id}`,
-        position: Position.Left,
-        type: 'source',
-        handleType: 'source',
-      });
-    }
-    handles.push({
-      id: `${JQHandleIdPrefix.OperatorRight}:${id}`,
-      position: Position.Right,
-      type: 'source',
-      handleType: 'source',
-    });
-  }
   for (let i = 0; i < params.length; i++) {
     const paramName = params[i]?.name;
     handles.push({
@@ -81,7 +67,7 @@ const buildCollapsedHandles = ({
 };
 
 export const FunctionCallNode = memo(({ id, data, selected }: FunctionCallNodeProps) => {
-  const { setNodes } = useReactFlow<Node<JQNodeData>>();
+  const { updateNodeData } = useReactFlow<Node<JQFunctionCallData>>();
   const takeSnapshot = useSnapshot();
   const readOnly = useTransformerReadOnly();
   const { isChildNode, hasTopConnection, hasOperatorConnection, hasBottomConnection, isChainNode } =
@@ -121,31 +107,20 @@ export const FunctionCallNode = memo(({ id, data, selected }: FunctionCallNodePr
     [functionOptions],
   );
 
-  const updateData = useCallback(
-    (updates: Partial<JQFunctionCallData>) => {
-      setNodes((nds) =>
-        nds.map((n) =>
-          n.id === id ? { ...n, data: { ...n.data, ...(updates as JQFunctionCallData) } } : n,
-        ),
-      );
-    },
-    [id, setNodes],
-  );
-
   const onCallTypeChange = useCallback(
     (value: string) => {
       takeSnapshot();
-      updateData({ callType: value, selectedFunction: undefined });
+      updateNodeData(id, { callType: value, selectedFunction: undefined });
     },
-    [updateData, takeSnapshot],
+    [id, updateNodeData, takeSnapshot],
   );
 
   const onFunctionChange = useCallback(
     (value: string) => {
       takeSnapshot();
-      updateData({ selectedFunction: value });
+      updateNodeData(id, { selectedFunction: value });
     },
-    [updateData, takeSnapshot],
+    [id, updateNodeData, takeSnapshot],
   );
 
   // Render a port per VISIBLE param: required params always, trailing optional

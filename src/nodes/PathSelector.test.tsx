@@ -25,8 +25,7 @@ vi.mock('../primitives', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../primitives')>()),
   Select: (props: AnySelectProps) => {
     const { onValueChange, 'aria-label': ariaLabel } = props;
-    const groups =
-      props.groups ?? (props.options ? [{ label: 'Path root', options: props.options }] : []);
+    const groups = props.groups ?? [{ label: 'Path root', options: props.options }];
     return (
       <div role="listbox" aria-label={ariaLabel}>
         {groups.map((group) => (

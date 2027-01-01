@@ -9,7 +9,7 @@ import type { SelectGroup } from '../primitives';
 import { Select } from '../primitives';
 import { useSnapshot } from '../SnapshotContext';
 import { useTransformerReadOnly } from '../TransformerContext';
-import type { JQNodeData, JQOperatorData } from '../types';
+import type { JQOperatorData } from '../types';
 import { NodeLabel } from '../ui';
 import type { CollapsedHandleConfig } from './CollapsedHandles';
 import { CollapsedHandles } from './CollapsedHandles';
@@ -27,18 +27,16 @@ const operatorGroups: SelectGroup[] = OPERATOR_CATALOG.map((cat) => ({
 }));
 
 export const OperatorNode = memo(({ id, data, selected }: OperatorNodeProps) => {
-  const { setNodes } = useReactFlow<Node<JQNodeData>>();
+  const { updateNodeData } = useReactFlow<Node<JQOperatorData>>();
   const takeSnapshot = useSnapshot();
   const readOnly = useTransformerReadOnly();
 
   const onOperatorChange = useCallback(
     (value: string) => {
       takeSnapshot();
-      setNodes((nds) =>
-        nds.map((n) => (n.id === id ? { ...n, data: { ...n.data, operator: value } } : n)),
-      );
+      updateNodeData(id, { operator: value });
     },
-    [id, setNodes, takeSnapshot],
+    [id, updateNodeData, takeSnapshot],
   );
 
   const collapsed = !selected;

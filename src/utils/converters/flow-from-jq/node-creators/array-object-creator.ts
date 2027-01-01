@@ -3,9 +3,36 @@
  */
 
 import { JQHandleIdPrefix, JQNodeType, ValueType } from '../../../../enums';
-import { type JQNode } from '../../../../types';
+import { type JQValueData } from '../../../../types';
 import { type ASTNode, type ConversionContext } from '../types';
-import { createEdge, generateNodeId } from './utils';
+import { createEdge } from './utils';
+import { addValueNode } from './value-creator';
+
+/**
+ * Creates a collection Value node and connects each member's value to the
+ * member's handle.
+ *
+ * @param data - The node's value data
+ * @param members - Each member's source handle ID and value AST node
+ * @param context - Conversion context
+ * @param convertASTNode - Function to convert AST nodes to visual nodes
+ * @returns The created node ID
+ */
+function createCollectionNode(
+  data: JQValueData,
+  members: { handleId: string; value: ASTNode }[],
+  context: ConversionContext,
+  convertASTNode: (node: ASTNode, ctx: ConversionContext) => string,
+): string {
+  const nodeId = addValueNode(data, context);
+
+  for (const { handleId, value } of members) {
+    const valueNodeId = convertASTNode(value, context);
+    createEdge(nodeId, valueNodeId, handleId, JQHandleIdPrefix.Top, context);
+  }
+
+  return nodeId;
+}
 
 /**
  * Creates an Array Value node with item connections.
@@ -20,34 +47,19 @@ export function createArrayNode(
   context: ConversionContext,
   convertASTNode: (node: ASTNode, ctx: ConversionContext) => string,
 ): string {
-  const nodeId = generateNodeId(context);
-
-  const node: JQNode = {
-    id: nodeId,
-    type: JQNodeType.Value,
-    position: { x: 0, y: 0 },
-    data: {
+  return createCollectionNode(
+    {
       type: JQNodeType.Value,
       valueType: ValueType.Array,
       items: elements.map((_, index) => ({ id: `item_${String(index)}` })),
     },
-  };
-
-  context.nodes.push(node);
-
-  // Create item connections
-  elements.forEach((elem, index) => {
-    const elemNodeId = convertASTNode(elem, context);
-    createEdge(
-      nodeId,
-      elemNodeId,
-      `${JQHandleIdPrefix.Item}:item_${String(index)}`,
-      JQHandleIdPrefix.Top,
-      context,
-    );
-  });
-
-  return nodeId;
+    elements.map((value, index) => ({
+      handleId: `${JQHandleIdPrefix.Item}:item_${String(index)}`,
+      value,
+    })),
+    context,
+    convertASTNode,
+  );
 }
 
 /**
@@ -63,13 +75,8 @@ export function createObjectNode(
   context: ConversionContext,
   convertASTNode: (node: ASTNode, ctx: ConversionContext) => string,
 ): string {
-  const nodeId = generateNodeId(context);
-
-  const node: JQNode = {
-    id: nodeId,
-    type: JQNodeType.Value,
-    position: { x: 0, y: 0 },
-    data: {
+  return createCollectionNode(
+    {
       type: JQNodeType.Value,
       valueType: ValueType.Object,
       fields: fields.map((field, index) => ({
@@ -77,21 +84,11 @@ export function createObjectNode(
         name: field.key,
       })),
     },
-  };
-
-  context.nodes.push(node);
-
-  // Create field value connections
-  fields.forEach((field, index) => {
-    const valueNodeId = convertASTNode(field.value, context);
-    createEdge(
-      nodeId,
-      valueNodeId,
-      `${JQHandleIdPrefix.Field}:field_${String(index)}`,
-      JQHandleIdPrefix.Top,
-      context,
-    );
-  });
-
-  return nodeId;
+    fields.map(({ value }, index) => ({
+      handleId: `${JQHandleIdPrefix.Field}:field_${String(index)}`,
+      value,
+    })),
+    context,
+    convertASTNode,
+  );
 }

@@ -25,6 +25,13 @@ export interface PreviewState {
   status: PreviewStatus;
 }
 
+/** What the converter made of an expression: its graph, or why there is none. */
+interface Drawing {
+  nodes: JQNode[];
+  edges: JQEdge[];
+  error: string | null;
+}
+
 /** Pulls the offending fragment out of the converter's "Unable to parse jq
  *  expression: X" message so the neutral notice can name what it could not draw.
  *  Returns null for any other message, and trims an over-long fragment. */
@@ -36,10 +43,12 @@ const blockingConstruct = (error: string | null): string | null => {
   return fragment.length > 80 ? `${fragment.slice(0, 79)}…` : fragment;
 };
 
+type Faithfulness = 'faithful' | 'unfaithful' | 'invalid';
+
 const resolveStatus = (
   hasNodes: boolean,
   parsed: boolean,
-  faithful: 'checking' | 'faithful' | 'unfaithful' | 'invalid',
+  faithful: Faithfulness | 'checking',
   drawFailed: boolean,
   validity: JqValidity | 'checking',
   error: string | null,
@@ -64,51 +73,67 @@ const resolveStatus = (
   return { kind: 'placeholder', headline, showEmptyHint: !drawFailed };
 };
 
+/** A check's answer, tied to the drawing it was asked about: an answer for an
+ *  earlier drawing says nothing about the current one. */
+interface Answer<Verdict> {
+  drawing: Drawing;
+  verdict: Verdict;
+}
+
+const answerFor = <Verdict>(
+  answer: Answer<Verdict> | null,
+  drawing: Drawing,
+): Verdict | 'checking' => (answer?.drawing === drawing ? answer.verdict : 'checking');
+
+const namesKey = (names: readonly string[]): string => JSON.stringify([...names].sort());
+
+/** The declared names under one array identity for as long as they stay the same
+ *  names, so a fresh array per render forces no recompute. */
+const useStableNames = (names: readonly string[]): readonly string[] => {
+  const [stable, setStable] = useState(names);
+  if (namesKey(stable) === namesKey(names)) return stable;
+  setStable(names);
+  return names;
+};
+
 export const usePreviewStatus = (
   expression: string,
   declaredVariables: readonly string[] = [],
 ): PreviewState => {
-  // A stable key so the effects and memo below re-run when the accepted roots
-  // change, without a new array identity per render forcing a needless recompute.
-  const declaredKey = [...declaredVariables].sort().join(',');
-  const result = useMemo(() => {
-    if (!expression.trim()) return { nodes: [], edges: [], error: null as string | null };
+  const names = useStableNames(declaredVariables);
+  const result = useMemo((): Drawing => {
+    if (!expression.trim()) return { nodes: [], edges: [], error: null };
     try {
-      const { nodes, edges } = convertJQToFlow(expression, declaredVariables);
-      return { nodes, edges, error: null as string | null };
+      const { nodes, edges } = convertJQToFlow(expression, names);
+      return { nodes, edges, error: null };
     } catch (e) {
       return { nodes: [], edges: [], error: e instanceof Error ? e.message : 'parse error' };
     }
-    // `declaredKey` stands in for `declaredVariables` (a fresh array each render).
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [expression, declaredKey]);
+  }, [expression, names]);
 
   // The graph converter answers ONE question — can the visual editor draw this? —
   // and a "no" (`result.error`) does NOT mean the jq is broken. Runtime validity is
   // a SEPARATE signal, consulted only when the drawing failed, to tell a genuinely
   // malformed expression (loud) apart from valid jq the editor cannot draw (neutral).
   const drawFailed = result.error !== null && expression.trim() !== '';
-  const [validity, setValidity] = useState<JqValidity | 'checking'>('checking');
+  const [validity, setValidity] = useState<Answer<JqValidity> | null>(null);
   useEffect(() => {
     if (!drawFailed) return;
     let cancelled = false;
-    setValidity('checking');
-    void checkJqValidity(expression, declaredVariables).then(
+    void checkJqValidity(expression, names).then(
       (next) => {
-        if (!cancelled) setValidity(next);
+        if (!cancelled) setValidity({ drawing: result, verdict: next });
       },
       () => {
         // The binder refuses a reserved or malformed declared name; surface that
         // as the loud invalid verdict rather than leaving the preview checking.
-        if (!cancelled) setValidity('invalid');
+        if (!cancelled) setValidity({ drawing: result, verdict: 'invalid' });
       },
     );
     return () => {
       cancelled = true;
     };
-    // `declaredKey` stands in for `declaredVariables` (a fresh array each render).
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [expression, drawFailed, declaredKey]);
+  }, [expression, drawFailed, names, result]);
 
   // A parse that SUCCEEDED is not enough to draw: the graph must also read back to
   // the SAME jq. The faithfulness guard serialises the parsed graph and compares
@@ -117,38 +142,38 @@ export const usePreviewStatus = (
   // becomes the thing a later save writes back). The check is async, so the graph
   // is withheld behind a neutral "checking" placeholder until it is proven faithful.
   const parsed = result.error === null && result.nodes.length > 0;
-  const [faithful, setFaithful] = useState<'checking' | 'faithful' | 'unfaithful' | 'invalid'>(
-    'checking',
-  );
+  const [faithful, setFaithful] = useState<Answer<Faithfulness> | null>(null);
   useEffect(() => {
     if (!parsed) return;
     let cancelled = false;
-    setFaithful('checking');
-    void roundTripVerdict(expression, declaredVariables).then(
+    void roundTripVerdict(expression, names).then(
       (verdict) => {
         // `unparseable` cannot occur here (the graph parsed); fold it into the
         // safe side (do not draw) alongside `unfaithful`.
-        if (!cancelled) setFaithful(verdict === 'faithful' ? 'faithful' : 'unfaithful');
+        if (cancelled) return;
+        setFaithful({
+          drawing: result,
+          verdict: verdict === 'faithful' ? 'faithful' : 'unfaithful',
+        });
       },
       () => {
         // The binder refuses a reserved or malformed declared name inside the
         // oracle; surface that as the loud invalid state, matching the validity
         // door, rather than leaving the check spinning on "checking".
-        if (!cancelled) setFaithful('invalid');
+        if (!cancelled) setFaithful({ drawing: result, verdict: 'invalid' });
       },
     );
     return () => {
       cancelled = true;
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [expression, parsed, declaredKey]);
+  }, [expression, parsed, names, result]);
 
   const status = resolveStatus(
     result.nodes.length > 0,
     parsed,
-    faithful,
+    answerFor(faithful, result),
     drawFailed,
-    validity,
+    answerFor(validity, result),
     result.error,
     expression.trim() !== '',
   );

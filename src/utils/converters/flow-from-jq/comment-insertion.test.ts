@@ -14,7 +14,7 @@
 
 import { describe, expect, it } from 'vitest';
 
-import { JQHandleIdPrefix, JQNodeType } from '../../../enums';
+import { JQHandleIdPrefix, JQNodeType, ValueType } from '../../../enums';
 import { type JQCommentData, type JQEdge, type JQNode } from '../../../types';
 import { convertFlowToJQ } from '../jq-from-flow/index';
 import { execJq } from '../test-helpers';
@@ -173,7 +173,7 @@ describe('Comment insertion inside array items and object fields', () => {
     const { nodes, edges } = reopen(original);
 
     const array = nodes.find(
-      (n) => n.data.type === JQNodeType.Value && n.data.valueType === 'array',
+      (n) => n.data.type === JQNodeType.Value && n.data.valueType === ValueType.Array,
     );
     const itemNode = handleTarget(nodes, edges, array?.id ?? '', `${JQHandleIdPrefix.Item}:item_0`);
     const { incomingEdge } = soleComment(nodes, edges);
@@ -188,7 +188,7 @@ describe('Comment insertion inside array items and object fields', () => {
     const { nodes, edges } = reopen(original);
 
     const object = nodes.find(
-      (n) => n.data.type === JQNodeType.Value && n.data.valueType === 'object',
+      (n) => n.data.type === JQNodeType.Value && n.data.valueType === ValueType.Object,
     );
     const { node: comment, incomingEdge } = soleComment(nodes, edges);
     expect(incomingEdge?.source).toBe(object?.id);
@@ -207,7 +207,7 @@ describe('Comment insertion inside array items and object fields', () => {
     expect(regenerated).toBe('{\n  "name": # who\n.n\n}');
 
     const object = nodes.find(
-      (n) => n.data.type === JQNodeType.Value && n.data.valueType === 'object',
+      (n) => n.data.type === JQNodeType.Value && n.data.valueType === ValueType.Object,
     );
     const { node: comment, incomingEdge } = soleComment(nodes, edges);
     expect(incomingEdge?.source).toBe(object?.id);

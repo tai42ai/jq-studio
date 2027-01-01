@@ -7,7 +7,7 @@ import { JQHandleIdPrefix, JQNodeType } from '../enums';
 import { Button } from '../primitives';
 import { useSnapshot } from '../SnapshotContext';
 import { useTransformerReadOnly } from '../TransformerContext';
-import type { JQConditionData, JQNodeData } from '../types';
+import type { JQConditionBranch, JQConditionData } from '../types';
 import type { CollapsedHandleConfig } from './CollapsedHandles';
 import { CollapsedHandles } from './CollapsedHandles';
 import { ConditionBranchRow } from './condition/ConditionBranchRow';
@@ -17,39 +17,27 @@ import { TransformerNode } from './TransformerNode';
 type ConditionNodeProps = NodeProps<Node<JQConditionData>>;
 
 export const ConditionNode = memo(({ id, data, selected }: ConditionNodeProps) => {
-  const { setNodes } = useReactFlow<Node<JQNodeData>>();
+  const { updateNodeData } = useReactFlow<Node<JQConditionData>>();
   const takeSnapshot = useSnapshot();
   const readOnly = useTransformerReadOnly();
 
+  const updateBranches = useCallback(
+    (reduce: (branches: JQConditionBranch[]) => JQConditionBranch[]) => {
+      takeSnapshot();
+      updateNodeData(id, (node) => ({ branches: reduce(node.data.branches) }));
+    },
+    [id, updateNodeData, takeSnapshot],
+  );
+
   const addBranch = useCallback(() => {
-    takeSnapshot();
-    setNodes((nds) =>
-      nds.map((n) => {
-        if (n.id !== id) return n;
-        const current = n.data as JQConditionData;
-        return {
-          ...n,
-          data: { ...current, branches: [...current.branches, { id: crypto.randomUUID() }] },
-        };
-      }),
-    );
-  }, [id, setNodes, takeSnapshot]);
+    updateBranches((branches) => [...branches, { id: crypto.randomUUID() }]);
+  }, [updateBranches]);
 
   const removeBranch = useCallback(
     (branchId: string) => {
-      takeSnapshot();
-      setNodes((nds) =>
-        nds.map((n) => {
-          if (n.id !== id) return n;
-          const current = n.data as JQConditionData;
-          return {
-            ...n,
-            data: { ...current, branches: current.branches.filter((b) => b.id !== branchId) },
-          };
-        }),
-      );
+      updateBranches((branches) => branches.filter((b) => b.id !== branchId));
     },
-    [id, setNodes, takeSnapshot],
+    [updateBranches],
   );
 
   const collapsed = !selected;

@@ -83,8 +83,9 @@ jobs:
 
           emit "${version_only}"
 
-  # Typecheck, lint, format, the full vitest suite (incl. the jq corpus), and the
-  # library build with its independence + relative-URL assertions.
+  # The shared lints over the package and over the whole repository, the full vitest
+  # suite (incl. the jq corpus), and the library build with its independence +
+  # relative-URL assertions.
   verify:
     runs-on: ubuntu-24.04
     steps:
@@ -95,12 +96,15 @@ jobs:
           node-version: 22
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - name: Typecheck
-        run: pnpm typecheck
-      - name: Lint
-        run: pnpm lint
-      - name: Format
-        run: pnpm format:check
+      - name: Lint the package
+        uses: tai42ai/tai42-lint/.github/actions/lint@v0.1.0
+        with:
+          run: typescript
+      - name: Lint the repository
+        if: ${{ !cancelled() }}
+        uses: tai42ai/tai42-lint/.github/actions/lint@v0.1.0
+        with:
+          run: repo
       - name: Test
         run: pnpm test
       - name: Build
@@ -120,8 +124,9 @@ jobs:
     runs-on: ubuntu-24.04
     env:
       # The e2e target: set the TAI_E2E_TARGET repository variable (or pass e2e_target on a
-      # manual run) to drive a running stack instead of building one. This suite drives its
-      # own fixture page, so with a target set every test skips; unset, it builds and runs.
+      # manual run) to point the tests at a running stack. This suite drives its own fixture
+      # page, so with a target set every test skips; the job builds the library and lints the
+      # e2e project either way.
       TAI_E2E_TARGET: ${{ inputs.e2e_target || vars.TAI_E2E_TARGET }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -130,15 +135,18 @@ jobs:
         with:
           node-version: 22
           cache: pnpm
-      - name: Install workspace deps (for the library build)
-        if: env.TAI_E2E_TARGET == ''
+      - name: Install workspace deps (for the library build and the e2e type check)
         run: pnpm install --frozen-lockfile
       - name: Build the library (the artifact the e2e page imports)
-        if: env.TAI_E2E_TARGET == ''
         run: pnpm build
       - name: Install e2e deps
         working-directory: e2e
         run: pnpm install --frozen-lockfile
+      - name: Lint the e2e project
+        uses: tai42ai/tai42-lint/.github/actions/lint@v0.1.0
+        with:
+          run: typescript
+          directory: e2e
       - name: Install Playwright (chromium)
         working-directory: e2e
         run: pnpm exec playwright install --with-deps chromium

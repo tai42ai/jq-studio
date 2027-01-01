@@ -29,8 +29,7 @@ export function escapeJqString(str: string): string {
       .replace(/\r/g, '\\r') // Carriage return
       .replace(/\t/g, '\\t') // Tab
       .replace(/\f/g, '\\f') // Form feed
-      // eslint-disable-next-line no-control-regex
-      .replace(/\x08/g, '\\b') // Backspace (actual ASCII 8)
+      .replace(/[\b]/g, '\\b') // Backspace
       .replace(/\v/g, '\\v') // Vertical tab
       // Unicode escape for non-ASCII characters
       .replace(/[\u0080-\uFFFF]/g, (char) => {

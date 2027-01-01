@@ -2,7 +2,7 @@
  * @fileoverview Tests for convertJQToFlow: parsing of expressions, literals, paths, calls, operators, conditionals, structures, assignments and complex expressions.
  */
 
-import { describe, expect, it } from 'vitest';
+import { assert, describe, expect, it } from 'vitest';
 
 import { JQNodeType, ValueType } from '../../../enums';
 import { type JQFunctionCallData } from '../../../types';
@@ -15,7 +15,9 @@ describe('convertJQToFlow', () => {
       const result = convertJQToFlow('.');
 
       expect(result.nodes).toHaveLength(1);
-      expect(result.nodes[0]!.data.type).toBe(JQNodeType.Start);
+      const firstNode = result.nodes[0];
+      assert.isDefined(firstNode);
+      expect(firstNode.data.type).toBe(JQNodeType.Start);
       expect(result.edges).toHaveLength(0);
     });
 
@@ -23,7 +25,9 @@ describe('convertJQToFlow', () => {
       const result = convertJQToFlow('. | .field');
 
       expect(result.nodes.length).toBeGreaterThan(1);
-      expect(result.nodes[0]!.data.type).toBe(JQNodeType.Start);
+      const firstNode = result.nodes[0];
+      assert.isDefined(firstNode);
+      expect(firstNode.data.type).toBe(JQNodeType.Start);
       expect(result.edges.length).toBeGreaterThan(0);
     });
 
@@ -39,80 +43,80 @@ describe('convertJQToFlow', () => {
       const result = convertJQToFlow('. | "hello world"');
 
       const valueNode = result.nodes.find((n) => n.data.type === JQNodeType.Value);
-      expect(valueNode).toBeDefined();
-      expect(valueNode!.data.valueType).toBe(ValueType.String);
-      expect(valueNode!.data.value).toBe('hello world');
+      assert.isDefined(valueNode);
+      expect(valueNode.data.valueType).toBe(ValueType.String);
+      expect(valueNode.data.value).toBe('hello world');
     });
 
     it('should convert number literals', () => {
       const result = convertJQToFlow('. | 42');
 
       const valueNode = result.nodes.find((n) => n.data.type === JQNodeType.Value);
-      expect(valueNode).toBeDefined();
-      expect(valueNode!.data.valueType).toBe(ValueType.Number);
-      expect(valueNode!.data.value).toBe(42);
+      assert.isDefined(valueNode);
+      expect(valueNode.data.valueType).toBe(ValueType.Number);
+      expect(valueNode.data.value).toBe(42);
     });
 
     it('should convert negative numbers', () => {
       const result = convertJQToFlow('. | -42');
 
       const valueNode = result.nodes.find((n) => n.data.type === JQNodeType.Value);
-      expect(valueNode).toBeDefined();
-      expect(valueNode!.data.valueType).toBe(ValueType.Number);
-      expect(valueNode!.data.value).toBe(-42);
+      assert.isDefined(valueNode);
+      expect(valueNode.data.valueType).toBe(ValueType.Number);
+      expect(valueNode.data.value).toBe(-42);
     });
 
     it('should convert floating point numbers', () => {
       const result = convertJQToFlow('. | 3.14');
 
       const valueNode = result.nodes.find((n) => n.data.type === JQNodeType.Value);
-      expect(valueNode).toBeDefined();
-      expect(valueNode!.data.valueType).toBe(ValueType.Number);
-      expect(valueNode!.data.value).toBe(3.14);
+      assert.isDefined(valueNode);
+      expect(valueNode.data.valueType).toBe(ValueType.Number);
+      expect(valueNode.data.value).toBe(3.14);
     });
 
     it('should convert boolean true', () => {
       const result = convertJQToFlow('. | true');
 
       const valueNode = result.nodes.find((n) => n.data.type === JQNodeType.Value);
-      expect(valueNode).toBeDefined();
-      expect(valueNode!.data.valueType).toBe(ValueType.Boolean);
-      expect(valueNode!.data.value).toBe(true);
+      assert.isDefined(valueNode);
+      expect(valueNode.data.valueType).toBe(ValueType.Boolean);
+      expect(valueNode.data.value).toBe(true);
     });
 
     it('should convert boolean false', () => {
       const result = convertJQToFlow('. | false');
 
       const valueNode = result.nodes.find((n) => n.data.type === JQNodeType.Value);
-      expect(valueNode).toBeDefined();
-      expect(valueNode!.data.valueType).toBe(ValueType.Boolean);
-      expect(valueNode!.data.value).toBe(false);
+      assert.isDefined(valueNode);
+      expect(valueNode.data.valueType).toBe(ValueType.Boolean);
+      expect(valueNode.data.value).toBe(false);
     });
 
     it('should convert null', () => {
       const result = convertJQToFlow('. | null');
 
       const valueNode = result.nodes.find((n) => n.data.type === JQNodeType.Value);
-      expect(valueNode).toBeDefined();
-      expect(valueNode!.data.valueType).toBe(ValueType.Null);
-      expect(valueNode!.data.value).toBe(null);
+      assert.isDefined(valueNode);
+      expect(valueNode.data.valueType).toBe(ValueType.Null);
+      expect(valueNode.data.value).toBe(null);
     });
 
     it('should handle string escaping', () => {
       const result = convertJQToFlow('. | "hello \\"world\\""');
 
       const valueNode = result.nodes.find((n) => n.data.type === JQNodeType.Value);
-      expect(valueNode).toBeDefined();
-      expect(valueNode!.data.value).toBe('hello "world"');
+      assert.isDefined(valueNode);
+      expect(valueNode.data.value).toBe('hello "world"');
     });
 
     it('should handle newlines in strings', () => {
       const result = convertJQToFlow('. | "line1\\nline2"');
 
       const valueNode = result.nodes.find((n) => n.data.type === JQNodeType.Value);
-      expect(valueNode).toBeDefined();
+      assert.isDefined(valueNode);
       // Parser correctly unescapes \n to actual newline character
-      expect(valueNode!.data.value).toBe('line1\nline2');
+      expect(valueNode.data.value).toBe('line1\nline2');
     });
   });
 
@@ -121,32 +125,32 @@ describe('convertJQToFlow', () => {
       const result = convertJQToFlow('.field');
 
       const valueNode = result.nodes.find((n) => n.data.type === JQNodeType.Value);
-      expect(valueNode).toBeDefined();
-      expect(valueNode!.data.valueType).toBe(ValueType.Path);
+      assert.isDefined(valueNode);
+      expect(valueNode.data.valueType).toBe(ValueType.Path);
     });
 
     it('should convert nested field access', () => {
       const result = convertJQToFlow('.field.nested');
 
       const valueNode = result.nodes.find((n) => n.data.type === JQNodeType.Value);
-      expect(valueNode).toBeDefined();
-      expect(valueNode!.data.valueType).toBe(ValueType.Path);
+      assert.isDefined(valueNode);
+      expect(valueNode.data.valueType).toBe(ValueType.Path);
     });
 
     it('should convert array index access', () => {
       const result = convertJQToFlow('.[0]');
 
       const valueNode = result.nodes.find((n) => n.data.type === JQNodeType.Value);
-      expect(valueNode).toBeDefined();
-      expect(valueNode!.data.valueType).toBe(ValueType.Path);
+      assert.isDefined(valueNode);
+      expect(valueNode.data.valueType).toBe(ValueType.Path);
     });
 
     it('should convert array range', () => {
       const result = convertJQToFlow('.[0:5]');
 
       const valueNode = result.nodes.find((n) => n.data.type === JQNodeType.Value);
-      expect(valueNode).toBeDefined();
-      expect(valueNode!.data.valueType).toBe(ValueType.Path);
+      assert.isDefined(valueNode);
+      expect(valueNode.data.valueType).toBe(ValueType.Path);
     });
 
     it('should convert optional field access', () => {
@@ -161,16 +165,16 @@ describe('convertJQToFlow', () => {
       const result = convertJQToFlow('. | keys');
 
       const funcNode = result.nodes.find((n) => n.data.type === JQNodeType.FunctionCall);
-      expect(funcNode).toBeDefined();
-      expect(funcNode!.data.selectedFunction).toBe('keys');
+      assert.isDefined(funcNode);
+      expect(funcNode.data.selectedFunction).toBe('keys');
     });
 
     it('should convert function calls with parameters', () => {
       const result = convertJQToFlow('. | map(.x)');
 
       const funcNode = result.nodes.find((n) => n.data.type === JQNodeType.FunctionCall);
-      expect(funcNode).toBeDefined();
-      expect(funcNode!.data.selectedFunction).toBe('map');
+      assert.isDefined(funcNode);
+      expect(funcNode.data.selectedFunction).toBe('map');
       expect(result.edges.length).toBeGreaterThan(1); // Should have parameter connections
     });
 
@@ -192,16 +196,16 @@ describe('convertJQToFlow', () => {
       const result = convertJQToFlow('. | select(.x > 5)');
 
       const funcNode = result.nodes.find((n) => n.data.type === JQNodeType.FunctionCall);
-      expect(funcNode).toBeDefined();
-      expect(funcNode!.data.selectedFunction).toBe('select');
+      assert.isDefined(funcNode);
+      expect(funcNode.data.selectedFunction).toBe('select');
     });
 
     it('should convert to_entries function', () => {
       const result = convertJQToFlow('. | to_entries');
 
       const funcNode = result.nodes.find((n) => n.data.type === JQNodeType.FunctionCall);
-      expect(funcNode).toBeDefined();
-      expect(funcNode!.data.selectedFunction).toBe('to_entries');
+      assert.isDefined(funcNode);
+      expect(funcNode.data.selectedFunction).toBe('to_entries');
     });
   });
 
@@ -210,64 +214,64 @@ describe('convertJQToFlow', () => {
       const result = convertJQToFlow('. | 5 + 3');
 
       const opNode = result.nodes.find((n) => n.data.type === JQNodeType.Operator);
-      expect(opNode).toBeDefined();
-      expect(opNode!.data.operator).toBe('+');
+      assert.isDefined(opNode);
+      expect(opNode.data.operator).toBe('+');
     });
 
     it('should convert subtraction operator', () => {
       const result = convertJQToFlow('. | 10 - 3');
 
       const opNode = result.nodes.find((n) => n.data.type === JQNodeType.Operator);
-      expect(opNode).toBeDefined();
-      expect(opNode!.data.operator).toBe('-');
+      assert.isDefined(opNode);
+      expect(opNode.data.operator).toBe('-');
     });
 
     it('should convert multiplication operator', () => {
       const result = convertJQToFlow('. | 5 * 3');
 
       const opNode = result.nodes.find((n) => n.data.type === JQNodeType.Operator);
-      expect(opNode).toBeDefined();
-      expect(opNode!.data.operator).toBe('*');
+      assert.isDefined(opNode);
+      expect(opNode.data.operator).toBe('*');
     });
 
     it('should convert division operator', () => {
       const result = convertJQToFlow('. | 10 / 2');
 
       const opNode = result.nodes.find((n) => n.data.type === JQNodeType.Operator);
-      expect(opNode).toBeDefined();
-      expect(opNode!.data.operator).toBe('/');
+      assert.isDefined(opNode);
+      expect(opNode.data.operator).toBe('/');
     });
 
     it('should convert comparison operators', () => {
       const result = convertJQToFlow('. | .x > 5');
 
       const opNode = result.nodes.find((n) => n.data.type === JQNodeType.Operator);
-      expect(opNode).toBeDefined();
-      expect(opNode!.data.operator).toBe('>');
+      assert.isDefined(opNode);
+      expect(opNode.data.operator).toBe('>');
     });
 
     it('should convert equality operator', () => {
       const result = convertJQToFlow('. | .x == 5');
 
       const opNode = result.nodes.find((n) => n.data.type === JQNodeType.Operator);
-      expect(opNode).toBeDefined();
-      expect(opNode!.data.operator).toBe('==');
+      assert.isDefined(opNode);
+      expect(opNode.data.operator).toBe('==');
     });
 
     it('should convert logical AND operator', () => {
       const result = convertJQToFlow('. | .x > 5 and .y < 10');
 
       const opNode = result.nodes.find((n) => n.data.type === JQNodeType.Operator);
-      expect(opNode).toBeDefined();
-      expect(opNode!.data.operator).toBe('and');
+      assert.isDefined(opNode);
+      expect(opNode.data.operator).toBe('and');
     });
 
     it('should convert logical OR operator', () => {
       const result = convertJQToFlow('. | .x > 5 or .y < 10');
 
       const opNode = result.nodes.find((n) => n.data.type === JQNodeType.Operator);
-      expect(opNode).toBeDefined();
-      expect(opNode!.data.operator).toBe('or');
+      assert.isDefined(opNode);
+      expect(opNode.data.operator).toBe('or');
     });
 
     it('should convert NOT function', () => {
@@ -276,8 +280,8 @@ describe('convertJQToFlow', () => {
       const funcNode = result.nodes.find(
         (n) => n.data.type === JQNodeType.FunctionCall && n.data.selectedFunction === 'not',
       );
-      expect(funcNode).toBeDefined();
-      expect((funcNode!.data as JQFunctionCallData).selectedFunction).toBe('not');
+      assert.isDefined(funcNode);
+      expect((funcNode.data as JQFunctionCallData).selectedFunction).toBe('not');
     });
   });
 
@@ -286,8 +290,8 @@ describe('convertJQToFlow', () => {
       const result = convertJQToFlow('. | if .x > 5 then "big" else "small" end');
 
       const condNode = result.nodes.find((n) => n.data.type === JQNodeType.Condition);
-      expect(condNode).toBeDefined();
-      expect(condNode!.data.branches).toHaveLength(1);
+      assert.isDefined(condNode);
+      expect(condNode.data.branches).toHaveLength(1);
     });
 
     it('should convert if-then without else', () => {
@@ -303,8 +307,8 @@ describe('convertJQToFlow', () => {
       );
 
       const condNode = result.nodes.find((n) => n.data.type === JQNodeType.Condition);
-      expect(condNode).toBeDefined();
-      expect((condNode!.data.branches as []).length).toBeGreaterThanOrEqual(2);
+      assert.isDefined(condNode);
+      expect((condNode.data.branches as []).length).toBeGreaterThanOrEqual(2);
     });
 
     it('should convert nested conditionals', () => {

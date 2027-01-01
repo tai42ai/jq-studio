@@ -20,11 +20,20 @@ The first install approves the `esbuild` build script (pinned in
 Everything CI runs, you can run locally:
 
 ```bash
-pnpm typecheck     # tsc --noEmit
-pnpm lint          # eslint (incl. the design-system independence ban)
-pnpm format:check  # prettier
-pnpm test          # vitest — the full suite (~900+ tests), incl. the 240-expression jq corpus
-pnpm build         # the ESM library build + its emit assertions
+pnpm typecheck        # tsc --noEmit
+pnpm lint             # eslint (incl. the design-system independence ban)
+pnpm format:check     # prettier
+pnpm knip             # files, exports and dependencies nothing uses
+pnpm knip:production  # the same, tests not counted as users
+pnpm test             # vitest — the full suite (~900+ tests), incl. the 240-expression jq corpus
+pnpm build            # the ESM library build + its emit assertions
+```
+
+The first five also run in `e2e/`, after `pnpm build` and its own `pnpm install`. Repeated code is
+found over the whole repository by jscpd, at the version `@tai42/lint` depends on:
+
+```bash
+npx --yes --prefix .tai42-lint jscpd@<version> -c .tai42-lint/jscpd.json .
 ```
 
 `pnpm test:coverage` runs the suite with v8 coverage thresholds.
@@ -55,8 +64,10 @@ server as shown, and runs as always. Every run writes a JUnit report to
 - **Commits** follow [Conventional Commits](https://www.conventionalcommits.org/)
   (`feat:`, `fix:`, `docs:`, `chore:`, …). release-please reads them to raise the
   version PR; the header subject starts lowercase and stays ≤ 100 chars.
-- **Formatting** is Prettier (config in `.prettierrc`); **linting** is ESLint
-  (flat config). Run both before pushing.
+- **Formatting** is Prettier, **linting** is ESLint, both configured by the shared
+  package `@tai42/lint`; `eslint.config.js` adds this repository's own rules. Run both
+  before pushing. `.tai42-lint/` is a copy of the shared jscpd configuration and is
+  never edited by hand.
 - **Design-system independence.** jq-studio depends on no design system. Render UI
   through `src/primitives` (a host substitutes components via `PrimitivesProvider`);
   never import `@tai42/studio-sdk` or any other component library. ESLint enforces

@@ -8,11 +8,12 @@ import type { SelectOption } from '../primitives';
 import { Select } from '../primitives';
 import { useSnapshot } from '../SnapshotContext';
 import { useTransformerReadOnly } from '../TransformerContext';
-import type { JQNodeData, JQValueData } from '../types';
+import type { JQValueData } from '../types';
 import { NodeLabel } from '../ui';
 import type { CollapsedHandleConfig } from './CollapsedHandles';
 import { CollapsedHandles } from './CollapsedHandles';
 import { NodeNameField } from './NodeNameField';
+import { operandCollapsedHandles } from './operand-collapsed-handles';
 import { OperatorHandles } from './OperatorHandles';
 import { TransformerNode } from './TransformerNode';
 import { useNodeConnectionState } from './useNodeConnectionState';
@@ -27,7 +28,7 @@ const valueTypeOptions: SelectOption[] = Object.values(ValueType).map((vt) => ({
 }));
 
 export const ValueNode = memo(({ id, data, selected }: ValueNodeProps) => {
-  const { setNodes } = useReactFlow<Node<JQNodeData>>();
+  const { updateNodeData } = useReactFlow<Node<JQValueData>>();
   const takeSnapshot = useSnapshot();
   const readOnly = useTransformerReadOnly();
   const { isChildNode, hasTopConnection, hasBottomConnection, hasOperatorConnection, isChainNode } =
@@ -35,13 +36,9 @@ export const ValueNode = memo(({ id, data, selected }: ValueNodeProps) => {
 
   const updateData = useCallback(
     (updates: Partial<JQValueData>) => {
-      setNodes((nds) =>
-        nds.map((n) =>
-          n.id === id ? { ...n, data: { ...n.data, ...(updates as JQValueData) } } : n,
-        ),
-      );
+      updateNodeData(id, updates);
     },
-    [id, setNodes],
+    [id, updateNodeData],
   );
 
   const onTypeChange = useCallback(
@@ -67,23 +64,11 @@ export const ValueNode = memo(({ id, data, selected }: ValueNodeProps) => {
     );
 
   const collapsedHandles = useMemo((): CollapsedHandleConfig[] => {
-    const handles: CollapsedHandleConfig[] = [];
-    if (!isChildNode || hasOperatorConnection) {
-      if (!hasTopConnection) {
-        handles.push({
-          id: `${JQHandleIdPrefix.OperatorLeft}:${id}`,
-          position: Position.Left,
-          type: 'source',
-          handleType: 'source',
-        });
-      }
-      handles.push({
-        id: `${JQHandleIdPrefix.OperatorRight}:${id}`,
-        position: Position.Right,
-        type: 'source',
-        handleType: 'source',
-      });
-    }
+    const handles = operandCollapsedHandles(id, {
+      isChildNode,
+      hasOperatorConnection,
+      hasTopConnection,
+    });
     // Array item / object field ports are ORDER- and KEY-bearing but their id is
     // an opaque uuid, so the role can only be named by the node: give each item
     // its 0-based `[i]` index and each field its key text as a node-supplied

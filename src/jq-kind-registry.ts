@@ -153,7 +153,7 @@ export const ALL_JQ_NODE_KINDS: readonly JQNodeType[] = [
  * shape modifier alone and shows no badge. Derived from the registry so the set
  * can never drift from the colour assignments.
  */
-export const JQ_SHARED_HUE_KINDS: ReadonlySet<JQNodeType> = (() => {
+const JQ_SHARED_HUE_KINDS: ReadonlySet<JQNodeType> = (() => {
   const counts = new Map<string, number>();
   for (const kind of ALL_JQ_NODE_KINDS) {
     const color = JQ_KIND_REGISTRY[kind].color;

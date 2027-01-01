@@ -10,15 +10,19 @@
  *   #theme     — a probe coloured by `var(--jq-color-primary)` plus a control that
  *                overrides that token on :root, proving the theme contract.
  */
+import '@tai42/jq-studio/styles.css';
+
+import type { AnyButtonProps, JqInputShapeDescriptor } from '@tai42/jq-studio';
+import { JqField, PrimitivesProvider } from '@tai42/jq-studio';
 import { StrictMode, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { JqField, PrimitivesProvider } from '@tai42/jq-studio';
-import type { AnyButtonProps, JqInputShapeDescriptor } from '@tai42/jq-studio';
-import '@tai42/jq-studio/styles.css';
 
 /** A host's own button — visibly distinct, tagged so the test can find it. */
 function HostButton(props: AnyButtonProps) {
-  if (props.href !== undefined) return <a {...props} />;
+  if (props.href !== undefined) {
+    const { children, ...anchor } = props;
+    return <a {...anchor}>{children}</a>;
+  }
   const { variant: _variant, ...rest } = props;
   return <button {...rest} data-testid="host-button" style={{ padding: '6px 10px' }} />;
 }
@@ -102,7 +106,10 @@ function ThemeScenario() {
   );
 }
 
-createRoot(document.getElementById('root')!).render(
+const root = document.getElementById('root');
+if (root === null) throw new Error('The page has no #root element.');
+
+createRoot(root).render(
   <StrictMode>
     <main style={{ display: 'grid', gap: '2rem', padding: '2rem', maxWidth: 720 }}>
       <h1>@tai42/jq-studio consumer example</h1>

@@ -6,7 +6,7 @@
 import { ValueType } from '../../enums';
 import type { JQValueData, ValueArrayItem, ValueObjectField } from '../../types';
 
-export const nextItemId = (): string => crypto.randomUUID();
+const nextItemId = (): string => crypto.randomUUID();
 
 /** The reset field values a Value node takes when switched to `vt`: every
  *  variant is cleared, then the one the new type owns is seeded. */

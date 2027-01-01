@@ -1,11 +1,10 @@
-import { Position } from '@xyflow/react';
-import { Plus, Trash2 } from 'lucide-react';
+import { Plus } from 'lucide-react';
 import { memo } from 'react';
 
-import { JQHandleIdPrefix, JQNodeType } from '../../enums';
+import { JQHandleIdPrefix } from '../../enums';
 import { Button } from '../../primitives';
 import type { ValueArrayItem } from '../../types';
-import { TransformerHandle } from '../TransformerHandle';
+import { CollectionValueRow } from './CollectionValueRow';
 
 interface ArrayValueEditorProps {
   nodeId: string;
@@ -21,32 +20,18 @@ export const ArrayValueEditor = memo(
   ({ nodeId, items, readOnly, onAdd, onRemove }: ArrayValueEditorProps) => (
     <div className="jqs-jq-collection">
       {items.map((item, index) => (
-        <div key={item.id} className="jqs-jq-collection__row">
+        <CollectionValueRow
+          key={item.id}
+          nodeId={nodeId}
+          handleId={`${JQHandleIdPrefix.Item}:${item.id}`}
+          readOnly={readOnly}
+          removeLabel="Remove item"
+          onRemove={() => {
+            onRemove(item.id);
+          }}
+        >
           <span className="jqs-jq-row__label">[{index}]</span>
-          {!readOnly && (
-            <button
-              type="button"
-              onClick={() => {
-                onRemove(item.id);
-              }}
-              className="jqs-jq-icon-btn"
-              aria-label="Remove item"
-            >
-              <Trash2 className="jqs-jq-icon-sm" />
-            </button>
-          )}
-          <div className="jqs-jq-collection__handle">
-            <TransformerHandle
-              nodeId={nodeId}
-              nodeType={JQNodeType.Value}
-              position={Position.Right}
-              type="source"
-              handleType="source"
-              id={`${JQHandleIdPrefix.Item}:${item.id}`}
-              label=""
-            />
-          </div>
-        </div>
+        </CollectionValueRow>
       ))}
       {!readOnly && (
         <Button onClick={onAdd} style={{ width: '100%', justifyContent: 'center' }}>

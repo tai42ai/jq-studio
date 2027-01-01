@@ -5,3 +5,7 @@ allowBuilds:
 
 onlyBuiltDependencies:
   - esbuild
+
+# A first-party package: installable from the day it is published.
+minimumReleaseAgeExclude:
+  - '@tai42/lint'

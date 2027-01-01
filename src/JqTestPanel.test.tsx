@@ -208,3 +208,51 @@ describe('JqTestPanel run guard on a sample failure', () => {
     expect(runnerMock.fail).toHaveBeenCalledWith('variables exploded');
   });
 });
+
+describe('JqTestPanel sample seeding', () => {
+  const panel = (sampleInput: string) => (
+    <JqTestPanel expression=".a" validationErrors={new Map()} sampleInput={sampleInput} />
+  );
+  const input = () => screen.getByRole<HTMLTextAreaElement>('textbox');
+  const type = (value: string) => {
+    fireEvent.change(input(), { target: { value } });
+  };
+  const closePanel = () => {
+    fireEvent.keyDown(document, { key: 'Escape' });
+  };
+
+  it('leaves a cleared box blank while open and seeds it again on the next open', () => {
+    render(panel('1'));
+    openPanel();
+    expect(input().value).toBe('1');
+
+    type('');
+    expect(input().value).toBe('');
+
+    closePanel();
+    openPanel();
+    expect(input().value).toBe('1');
+  });
+
+  it("keeps the user's own text across a reopen and a changed sample", () => {
+    const { rerender } = render(panel('1'));
+    openPanel();
+    type('"mine"');
+
+    rerender(panel('2'));
+    expect(input().value).toBe('"mine"');
+
+    closePanel();
+    openPanel();
+    expect(input().value).toBe('"mine"');
+  });
+
+  it('seeds a blank box when the sample changes while open', () => {
+    const { rerender } = render(panel('1'));
+    openPanel();
+    type('');
+
+    rerender(panel('2'));
+    expect(input().value).toBe('2');
+  });
+});

@@ -7,7 +7,7 @@
  * deterministically; the representability signal is the real converter, fed a
  * valid-but-not-drawable expression and genuinely broken jq.
  */
-import { render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const { checkJqValidityMock, roundTripVerdictMock } = vi.hoisted(() => ({
@@ -230,5 +230,60 @@ describe('TransformerPreview unshownHint override', () => {
     ).not.toBeInTheDocument();
     expect(screen.getByRole('status')).toBeInTheDocument();
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+});
+
+describe('TransformerPreview answers per expression', () => {
+  /** Holds every faithfulness check open until the test answers it by expression. */
+  const heldVerdicts = () => {
+    const answers = new Map<string, (verdict: string) => void>();
+    roundTripVerdictMock.mockImplementation(
+      (expression: string) =>
+        new Promise((resolve) => {
+          answers.set(expression, resolve);
+        }),
+    );
+    return async (expression: string, verdict: string) => {
+      await act(async () => {
+        answers.get(expression)?.(verdict);
+        await Promise.resolve();
+      });
+    };
+  };
+
+  it('goes back to checking for a new expression and ignores a late answer for the old one', async () => {
+    const answer = heldVerdicts();
+    const { rerender } = render(<TransformerPreview expression=".a" />);
+    await answer('.a', 'unfaithful');
+    expect(screen.getByText('Not shown here')).toBeInTheDocument();
+
+    rerender(<TransformerPreview expression=".b" />);
+    expect(screen.getByText('Checking expression…')).toBeInTheDocument();
+    expect(screen.queryByText('Not shown here')).not.toBeInTheDocument();
+
+    rerender(<TransformerPreview expression=".c" />);
+    await answer('.b', 'unfaithful');
+    expect(screen.getByText('Checking expression…')).toBeInTheDocument();
+
+    await answer('.c', 'faithful');
+    expect(screen.queryByText('Checking expression…')).not.toBeInTheDocument();
+    expect(screen.queryByText('Not shown here')).not.toBeInTheDocument();
+  });
+
+  it('checks again for other declared names, not for a fresh array of the same ones', async () => {
+    const answer = heldVerdicts();
+    const { rerender } = render(
+      <TransformerPreview expression="$a | .x" declaredVariables={['a', 'b']} />,
+    );
+    await answer('$a | .x', 'unfaithful');
+
+    rerender(<TransformerPreview expression="$a | .x" declaredVariables={['b', 'a']} />);
+    expect(roundTripVerdictMock).toHaveBeenCalledTimes(1);
+    expect(screen.getByText('Not shown here')).toBeInTheDocument();
+
+    rerender(<TransformerPreview expression="$a | .x" declaredVariables={['a', 'c']} />);
+    expect(roundTripVerdictMock).toHaveBeenCalledTimes(2);
+    expect(roundTripVerdictMock).toHaveBeenLastCalledWith('$a | .x', ['a', 'c']);
+    expect(screen.getByText('Checking expression…')).toBeInTheDocument();
   });
 });

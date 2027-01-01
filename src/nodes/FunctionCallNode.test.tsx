@@ -5,7 +5,7 @@
  */
 import { render, screen } from '@testing-library/react';
 import { type NodeTypes, ReactFlow } from '@xyflow/react';
-import { describe, expect, it } from 'vitest';
+import { assert, describe, expect, it } from 'vitest';
 
 import { JQHandleIdPrefix, JQNodeType } from '../enums';
 import { SnapshotProvider } from '../SnapshotContext';
@@ -52,14 +52,14 @@ const selectedCall = (selectedFunction: string, callType: string): JQNode => ({
 describe('FunctionCallNode function options', () => {
   it("should resolve 'builtin' against the built-in registry category", async () => {
     const mapFn = getFunctionDefById('map');
-    expect(mapFn).not.toBeNull();
-    const firstParam = mapFn!.params[0];
-    expect(firstParam).toBeDefined();
+    assert.isNotNull(mapFn);
+    const firstParam = mapFn.params[0];
+    assert.isDefined(firstParam);
 
     renderFlow([selectedCall('map', 'builtin')]);
 
-    expect(await screen.findByText(mapFn!.description)).toBeInTheDocument();
-    expect(screen.getByText(firstParam!.name)).toBeInTheDocument();
+    expect(await screen.findByText(mapFn.description)).toBeInTheDocument();
+    expect(screen.getByText(firstParam.name)).toBeInTheDocument();
   });
 
   it("should resolve 'custom' against the flow's own function declarations", async () => {

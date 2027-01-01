@@ -2,8 +2,9 @@
  * @fileoverview Round-trip and semantic-equivalence integration tests across both converters.
  */
 
-import { describe, expect, it } from 'vitest';
+import { assert, describe, expect, it } from 'vitest';
 
+import { JQNodeType } from '../../enums';
 import { convertJQToFlow } from './flow-from-jq/index';
 import { convertFlowToJQ } from './jq-from-flow/index';
 
@@ -166,7 +167,9 @@ describe('Bidirectional Conversion Integration Tests', () => {
 
       // Should have at least a Start node
       expect(nodes.length).toBeGreaterThan(0);
-      expect(nodes[0]!.data.type).toBe('jqStart');
+      const firstNode = nodes[0];
+      assert.isDefined(firstNode);
+      expect(firstNode.data.type).toBe('jqStart');
 
       // All nodes should have valid positions
       nodes.forEach((node) => {
@@ -201,15 +204,15 @@ describe('Bidirectional Conversion Integration Tests', () => {
       const { nodes, edges } = convertJQToFlow(jq);
 
       // Start node should be connected
-      const startNode = nodes.find((n) => n.data.type === 'jqStart');
-      expect(startNode).toBeDefined();
+      const startNode = nodes.find((n) => n.data.type === JQNodeType.Start);
+      assert.isDefined(startNode);
 
-      const startEdge = edges.find((e) => e.source === startNode!.id);
+      const startEdge = edges.find((e) => e.source === startNode.id);
       expect(startEdge).toBeDefined();
 
       // All non-Start nodes should be reachable from Start
       // (This is a simplification - a full graph traversal would be more thorough)
-      const connectedNodeIds = new Set([startNode!.id]);
+      const connectedNodeIds = new Set([startNode.id]);
       let changed = true;
 
       while (changed) {

@@ -5,6 +5,7 @@
 
 import { describe, expect, it } from 'vitest';
 
+import { JQNodeType } from '../../enums';
 import { convertJQToFlow } from './flow-from-jq';
 import { convertFlowToJQ } from './jq-from-flow';
 import testExpressions from './test-expressions.json';
@@ -19,7 +20,7 @@ describe('Test Expressions: all expressions load into flow', () => {
       expect(nodes.length).toBeGreaterThanOrEqual(1);
 
       // Start node must exist
-      const startNode = nodes.find((n) => n.data.type === 'jqStart');
+      const startNode = nodes.find((n) => n.data.type === JQNodeType.Start);
       expect(startNode).toBeDefined();
 
       // No duplicate node IDs
@@ -50,7 +51,9 @@ describe('Test Expressions: round-trip execution', () => {
       try {
         result = await execJq(outputExpr, JSON.parse(JSON.stringify(entry.input)));
       } catch (err) {
-        throw new Error(`jq execution failed for:\n${outputExpr}\n\n${err}`);
+        throw new Error(`jq execution failed for:\n${outputExpr}\n\n${String(err)}`, {
+          cause: err,
+        });
       }
 
       // 4. Compare output to expected

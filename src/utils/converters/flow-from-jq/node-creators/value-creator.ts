@@ -3,9 +3,27 @@
  */
 
 import { JQNodeType, ValueType } from '../../../../enums';
-import { type JQNode, type PathSegment } from '../../../../types';
+import { type JQValueData, type PathSegment } from '../../../../types';
 import { type ConversionContext } from '../types';
 import { generateNodeId } from './utils';
+
+/**
+ * Adds a Value node holding the given data to the graph, unpositioned.
+ *
+ * @param data - The node's value data
+ * @param context - Conversion context
+ * @returns The created node ID
+ */
+export function addValueNode(data: JQValueData, context: ConversionContext): string {
+  const nodeId = generateNodeId(context);
+  context.nodes.push({
+    id: nodeId,
+    type: JQNodeType.Value,
+    position: { x: 0, y: 0 }, // Will be positioned later
+    data,
+  });
+  return nodeId;
+}
 
 /**
  * Creates a Value node.
@@ -20,23 +38,16 @@ export function createValueNode(
   valueType: ValueType,
   context: ConversionContext,
 ): string {
-  const nodeId = generateNodeId(context);
-
-  const node: JQNode = {
-    id: nodeId,
-    type: JQNodeType.Value,
-    position: { x: 0, y: 0 }, // Will be positioned later
-    data: {
+  return addValueNode(
+    {
       type: JQNodeType.Value,
       valueType,
       value: valueType === ValueType.Path ? undefined : value,
       pathValue: valueType === ValueType.Path ? (value as string) : undefined,
       pathSegments: valueType === ValueType.Path ? parsePathToSegments(value as string) : undefined,
     },
-  };
-
-  context.nodes.push(node);
-  return nodeId;
+    context,
+  );
 }
 
 /**

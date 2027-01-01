@@ -2,7 +2,7 @@
  * @fileoverview Converter-symmetry integration tests: data structures, declarations, variables, try/catch and inline comments.
  */
 
-import { describe, expect, it } from 'vitest';
+import { assert, describe, expect, it } from 'vitest';
 
 import { JQNodeType } from '../../enums';
 import { type JQCommentData } from '../../types';
@@ -245,7 +245,9 @@ describe('Bidirectional Conversion Integration Tests', () => {
       // Should create a single Comment node with multiline text
       const commentNodes = nodes.filter((n) => n.data.type === JQNodeType.Comment);
       expect(commentNodes).toHaveLength(1);
-      expect((commentNodes[0]!.data as JQCommentData).text).toBe('line1\nline2');
+      const commentNode = commentNodes[0];
+      assert.isDefined(commentNode);
+      expect((commentNode.data as JQCommentData).text).toBe('line1\nline2');
 
       const result = convertFlowToJQ(nodes, edges);
       expect(result).toContain('# line1');

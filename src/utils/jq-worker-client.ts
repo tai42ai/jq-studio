@@ -27,11 +27,11 @@ import { type JqResult, runJq as mainRunJq, runJqValue as mainRunJqValue } from 
 import type { JqWorkerRequest, JqWorkerResponse } from './jq-worker-protocol';
 
 /** The whole-run deadline for the Test panel's Run action. */
-export const TEST_DEADLINE_MS = 5000;
+const TEST_DEADLINE_MS = 5000;
 
 /** The shorter per-input deadline the faithfulness oracle battery runs under: a
  *  single sample input must not take this long, so exceeding it means a runaway. */
-export const ORACLE_INPUT_DEADLINE_MS = 1500;
+const ORACLE_INPUT_DEADLINE_MS = 1500;
 
 /** The message shown in the Test panel when a run is stopped at its deadline. */
 export const TIMEOUT_MESSAGE =
@@ -85,16 +85,11 @@ class JqWorkerClient {
     this.warnedFallback = false;
   }
 
-  /** For tests: drop the worker and any pending state without touching the factory. */
-  reset(): void {
+  /** Drop the worker and any pending state without touching the factory. */
+  private reset(): void {
     for (const [, entry] of this.pending) clearTimeout(entry.timer);
     this.pending.clear();
-    if (this.worker) {
-      this.worker.onmessage = null;
-      this.worker.onerror = null;
-      this.worker.terminate();
-    }
-    this.worker = undefined;
+    this.dropWorker();
   }
 
   /** Construct the worker on first use; memoize success and failure alike. The
@@ -106,7 +101,7 @@ class JqWorkerClient {
       this.worker = null;
       return null;
     }
-    let created: Worker | null = null;
+    let created: Worker | null;
     try {
       created = this.factory();
     } catch (err) {
@@ -276,11 +271,6 @@ const client = new JqWorkerClient();
  *  every call to main-thread evaluation. */
 export function setJqWorkerFactory(factory: JqWorkerFactory | null): void {
   client.setFactory(factory);
-}
-
-/** Test-only: drop the worker + pending state (keeps any injected factory). */
-export function resetJqWorkerClientForTests(): void {
-  client.reset();
 }
 
 export function runJqViaWorker(

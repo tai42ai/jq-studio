@@ -6,12 +6,12 @@
 /**
  * Number of spaces per indentation level
  */
-export const INDENT_SIZE = 2;
+const INDENT_SIZE = 2;
 
 /**
  * Maximum number of items to keep inline before formatting across multiple lines
  */
-export const MAX_INLINE_ITEMS = 3;
+const MAX_INLINE_ITEMS = 3;
 
 /**
  * Creates an indentation string for the given nesting level
@@ -37,7 +37,7 @@ export function isMultiline(str: string): boolean {
  * @param items - Array of item/field strings
  * @returns true if should format with line breaks
  */
-export function shouldFormatMultiline(items: string[]): boolean {
+function shouldFormatMultiline(items: string[]): boolean {
   return items.length > MAX_INLINE_ITEMS || items.some(isMultiline);
 }
 

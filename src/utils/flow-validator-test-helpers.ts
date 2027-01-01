@@ -50,6 +50,6 @@ export const edge = (
   id: `e-${source}-${target}-${sourceHandle ?? ''}`,
   source,
   target,
-  sourceHandle: sourceHandle ?? undefined,
-  targetHandle: targetHandle ?? undefined,
+  sourceHandle,
+  targetHandle,
 });

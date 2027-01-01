@@ -9,7 +9,7 @@
  */
 import { render, screen } from '@testing-library/react';
 import { type NodeTypes, ReactFlow } from '@xyflow/react';
-import { describe, expect, it } from 'vitest';
+import { assert, describe, expect, it } from 'vitest';
 
 import { JQNodeType, ValueType } from '../enums';
 import { SnapshotProvider } from '../SnapshotContext';
@@ -102,11 +102,12 @@ describe('order-bearing operand / arg / key / index ports render labels', () => 
 
   it("labels a collapsed Call's positional args with their real parameter names", () => {
     const mapFn = getFunctionDefById('map');
-    expect(mapFn).not.toBeNull();
-    const paramName = mapFn!.params[0]?.name;
-    expect(paramName).toBeTruthy();
+    assert.isNotNull(mapFn);
+    const firstParam = mapFn.params[0];
+    assert.isDefined(firstParam);
+    expect(firstParam.name).toBeTruthy();
     renderFlow([createFunctionCallNode('call', 'map', { callType: 'builtin' })]);
-    expect(screen.getByText(paramName!)).toBeInTheDocument();
+    expect(screen.getByText(firstParam.name)).toBeInTheDocument();
   });
 
   it('labels collapsed object field ports with their key text', () => {

@@ -14,12 +14,12 @@ import { type JQEdge } from '../../../../types';
  */
 export type EdgeKind = 'flow' | 'start-flow' | 'branch' | 'operator';
 
-export interface ClassifiedEdge {
+interface ClassifiedEdge {
   edge: JQEdge;
   kind: EdgeKind;
 }
 
-export interface NodeDimensions {
+interface NodeDimensions {
   width: number;
   height: number;
 }

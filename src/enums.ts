@@ -12,6 +12,9 @@ export enum JQNodeType {
 export const isJqNodeType = (value: unknown): value is JQNodeType =>
   typeof value === 'string' && (Object.values(JQNodeType) as string[]).includes(value);
 
+/** The React Flow `type` of every edge of the jq graph. */
+export const JQ_GRADIENT_EDGE_TYPE = 'gradient';
+
 /** Node types that can be operands in operator chains. */
 export const OPERAND_NODE_TYPES: JQNodeType[] = [JQNodeType.Value, JQNodeType.FunctionCall];
 

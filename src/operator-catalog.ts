@@ -1,4 +1,4 @@
-export interface OperatorInfo {
+interface OperatorInfo {
   symbol: string;
   description: string;
 }

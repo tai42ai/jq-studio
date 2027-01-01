@@ -11,6 +11,6 @@
 import { JQNodeType } from './enums';
 import { JQ_KIND_REGISTRY } from './jq-kind-registry';
 
-export const jqNodeColorVar: Record<JQNodeType, string> = Object.fromEntries(
+export const jqNodeColorVar = Object.fromEntries(
   Object.values(JQNodeType).map((type) => [type, JQ_KIND_REGISTRY[type].color]),
 ) as Record<JQNodeType, string>;

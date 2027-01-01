@@ -46,10 +46,16 @@ const BUILT_NEEDS: Readonly<Record<string, string>> = {
 /** Whether the run drives a running stack (`TAI_E2E_TARGET` set) instead of building one. */
 const TARGET = !!process.env.TAI_E2E_TARGET?.trim();
 
+/** A need's word before the first `:` and the detail after it, empty when it has none. */
+function splitNeed(need: string): { head: string; detail: string } {
+  const [head = '', ...detail] = need.split(':');
+  return { head, detail: detail.join(':') };
+}
+
 function checkNeeds(list: readonly string[]): void {
   const unknown = list.filter((need) => {
-    const [head, ...rest] = need.split(':');
-    if (head === 'kind') return rest.join(':') === '';
+    const { head, detail } = splitNeed(need);
+    if (head === 'kind') return detail === '';
     return !(need in DECLARED_NEEDS) && !(head in BUILT_NEEDS);
   });
   if (unknown.length > 0) {
@@ -63,13 +69,14 @@ function checkNeeds(list: readonly string[]): void {
 function unmet(list: readonly string[] | undefined): string | undefined {
   if (list === undefined) return 'no needs declared: built-stack only';
   for (const need of list) {
-    const [head] = need.split(':');
-    if (head in BUILT_NEEDS) {
-      return `needs ${need} (${BUILT_NEEDS[head]}): only a stack this run builds has it`;
+    const builtFact = BUILT_NEEDS[splitNeed(need).head];
+    if (builtFact !== undefined) {
+      return `needs ${need} (${builtFact}): only a stack this run builds has it`;
     }
-    if (need in DECLARED_NEEDS) {
+    const declaredFact = DECLARED_NEEDS[need];
+    if (declaredFact !== undefined) {
       // A bare target (no target file) declares no provides, so a declared fact is unmet.
-      return `target does not provide ${need} (${DECLARED_NEEDS[need]})`;
+      return `target does not provide ${need} (${declaredFact})`;
     }
     // A reported need (kind:*) is matched against the target's `/api/system/kinds`, which
     // this suite does not fetch; no spec here declares one (every test needs fixture-page).
@@ -77,7 +84,7 @@ function unmet(list: readonly string[] | undefined): string | undefined {
   return undefined;
 }
 
-export const test = base.extend<{ needs: readonly string[] | undefined; needsGate: void }>({
+export const test = base.extend<{ needs: readonly string[] | undefined; needsGate: undefined }>({
   needs: [undefined, { option: true }],
   needsGate: [
     async ({ needs: declared }, use, testInfo) => {
@@ -86,7 +93,7 @@ export const test = base.extend<{ needs: readonly string[] | undefined; needsGat
       }
       const reason = TARGET ? unmet(declared) : undefined;
       testInfo.skip(reason !== undefined, reason);
-      await use();
+      await use(undefined);
     },
     { auto: true },
   ],
