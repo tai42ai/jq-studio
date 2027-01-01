@@ -2,8 +2,7 @@
  * @fileoverview Chain expression builder.
  *
  * Walks a chain from its entry node along bottom-handle edges, collecting one
- * part per node; the main chain, every branch, parameter and function-body chain
- * is walked here.
+ * part per node.
  */
 
 import { JQHandleIdPrefix, JQNodeType } from '../../../../enums';
@@ -126,16 +125,14 @@ function nextChainNode(
  *   `findPipeChainEnd` instead of from the node directly — that walks past the
  *   pipe-chain nodes feeding the operands, and returns the node itself when the
  *   node is named or when its bottom edge comes after its operator edges.
- * - A node for which `createsVariable` answers true contributes
- *   `<expr> as $name`, with `| $name` appended when `pipeAfterDeclare` is set or
- *   when the chain ends on the binding.
+ * - A node that creates a variable contributes `<expr> as $name`, with `| $name`
+ *   appended when `pipeAfterDeclare` is set or when the chain ends on the binding.
  * - Every other node contributes exactly what nodeExpressionFn returns for it.
  *
  * @param entryNode - The node the chain starts at
  * @param context - Conversion context
  * @param nodeExpressionFn - Function to generate expressions for the chain's nodes
  * @param indent - The indentation level the nodes' expressions are generated at
- * @param createsVariable - Whether a chain node binds its expression to its name
  * @returns The chain's parts, a binding the chain ended on closed
  * @throws {Error} If the chain loops back on a node it already passed through
  * @throws {Error} If a node that creates a variable has no valid jq variable name
@@ -145,7 +142,6 @@ export function walkChain(
   context: ConversionContext,
   nodeExpressionFn: NodeExpressionFn,
   indent: number,
-  createsVariable: (node: JQNode, context: ConversionContext) => boolean,
 ): ExpressionPart[] {
   const parts: ExpressionPart[] = [];
   const visited = new Set<string>([entryNode.id]);
@@ -188,7 +184,7 @@ export function walkChain(
       parts,
       currentNode,
       nodeExpr,
-      createsVariable(currentNode, context),
+      shouldCreateVariable(currentNode, context),
     );
 
     // Follow bottom handle from pipe chain end to next node
@@ -203,8 +199,7 @@ export function walkChain(
 }
 
 /**
- * Builds a piped expression chain starting from a branch entry node, under the
- * standard name-based variable rules.
+ * Builds a piped expression chain starting from a branch entry node.
  *
  * Parts are joined inline: expressions separated by ` | `, comment parts rendered
  * as `# text` without a pipe. A `# text` part runs to the end of its line, so the
@@ -221,6 +216,6 @@ export function buildBranchChainExpression(
   nodeExpressionFn: NodeExpressionFn,
   indent: number,
 ): string {
-  const parts = walkChain(entryNode, context, nodeExpressionFn, indent, shouldCreateVariable);
+  const parts = walkChain(entryNode, context, nodeExpressionFn, indent);
   return joinExpressionParts(parts, entryNode.id, true);
 }

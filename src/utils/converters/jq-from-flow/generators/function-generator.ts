@@ -2,85 +2,13 @@
  * @fileoverview Function call and declaration expression generators.
  */
 
-import { JQHandleIdPrefix, JQNodeType, OPERAND_NODE_TYPES } from '../../../../enums';
+import { JQHandleIdPrefix, JQNodeType } from '../../../../enums';
 import { type JQEdge, type JQFunctionCallData, type JQNode } from '../../../../types';
 import { getFunctionDefById } from '../../../function-resolver';
 import { type ConversionContext } from '../types';
-import { joinExpressionParts } from '../utils/expression-parts';
 import { isMultiline } from '../utils/formatter';
 import { edgeTargetNode, validateVariableName } from '../utils/validators';
-import { shouldCreateVariable } from '../utils/variable-checker';
-import { buildBranchChainExpression, type NodeExpressionFn, walkChain } from './chain-builder';
-
-/**
- * Determines if an operand node in a param chain should create a variable.
- *
- * In param chains, operand nodes (Value, FunctionCall) with names create variables EXCEPT:
- * 1. When the node has no name (optional — just passes expression through)
- * 2. When the node is a child of another node (connected via Item/Field/Root handles)
- * 3. When the node is part of an operator chain (no TOP connection, has operator connections)
- */
-function shouldParamNodeCreateVariable(node: JQNode, context: ConversionContext): boolean {
-  if (!OPERAND_NODE_TYPES.includes(node.data.type)) return false;
-
-  // No name → no variable
-  if (!node.data.name) return false;
-
-  // Exception 1: child of another Value node (connected via Item/Field/Root)
-  const incomingEdges = context.edgesByTarget.get(node.id) ?? [];
-  const isValueChild = incomingEdges.some(
-    (e) =>
-      (e.sourceHandle ?? '').startsWith(`${JQHandleIdPrefix.Item}:`) ||
-      (e.sourceHandle ?? '').startsWith(`${JQHandleIdPrefix.Field}:`) ||
-      (e.sourceHandle ?? '').startsWith(`${JQHandleIdPrefix.Root}:`),
-  );
-  if (isValueChild) return false;
-
-  // Exception 2: operator chain node (no TOP connection, has operator connections)
-  const hasTopConnection = incomingEdges.some((e) =>
-    e.targetHandle?.startsWith(JQHandleIdPrefix.Top),
-  );
-  const outgoingEdges = context.edgesBySource.get(node.id) ?? [];
-  const hasOperatorConnection = outgoingEdges.some(
-    (e) =>
-      (e.sourceHandle ?? '').startsWith(JQHandleIdPrefix.OperatorLeft) ||
-      (e.sourceHandle ?? '').startsWith(JQHandleIdPrefix.OperatorRight),
-  );
-  if (!hasTopConnection && hasOperatorConnection) return false;
-
-  return true;
-}
-
-/**
- * Builds a piped expression chain starting from a parameter or function-body
- * entry node.
- *
- * A node creates a variable by the param-chain operand rules or the standard
- * rules. Parts are joined inline: expressions separated by ` | `, comment parts
- * rendered as `# text` without a pipe. A `# text` part runs to the end of its
- * line, so the part following one continues on the next line instead of inline,
- * and a chain ending on a comment is terminated with a newline so the parameter
- * separator or declaration terminator that follows survives.
- *
- * @throws {Error} If the chain consists of Comment nodes only — a parameter and a
- *   function body each need an expression, and comments alone cannot supply one
- * @throws {Error} If the chain loops back on a node it already passed through
- */
-function buildParamChainExpression(
-  entryNode: JQNode,
-  context: ConversionContext,
-  nodeExpressionFn: NodeExpressionFn,
-  indent: number,
-): string {
-  const parts = walkChain(
-    entryNode,
-    context,
-    nodeExpressionFn,
-    indent,
-    (node, ctx) => shouldParamNodeCreateVariable(node, ctx) || shouldCreateVariable(node, ctx),
-  );
-  return joinExpressionParts(parts, entryNode.id, true);
-}
+import { buildBranchChainExpression, type NodeExpressionFn } from './chain-builder';
 
 /**
  * Reads the argument position a parameter edge carries in its
@@ -173,7 +101,7 @@ export function generateFunctionCallExpression(
   const params: string[] = [];
   for (const edge of paramEdges) {
     // Build the full chain expression starting from the parameter entry node
-    const paramExpr = buildParamChainExpression(
+    const paramExpr = buildBranchChainExpression(
       edgeTargetNode(context, edge),
       context,
       nodeExpressionFn,
@@ -245,8 +173,7 @@ export function generateFunctionDeclarations(
     let bodyExpression = '.';
     if (logicEdge) {
       // Function bodies start at indent level 1
-      // Use buildParamChainExpression to detect operator chains and pipe chains
-      bodyExpression = buildParamChainExpression(
+      bodyExpression = buildBranchChainExpression(
         edgeTargetNode(context, logicEdge),
         context,
         nodeExpressionFn,

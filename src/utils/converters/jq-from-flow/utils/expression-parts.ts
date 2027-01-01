@@ -46,7 +46,7 @@ export function commentParts(text: string): ExpressionPart[] {
  * @param chainEntryNodeId - The id of the node the chain starts at, named in the
  *   comments-only error
  * @param inline - If true, join with ` | ` instead of newlines, apart from the
- *   line breaks comments force (for param, function-body, branch and operand chains)
+ *   line breaks comments force
  * @throws {Error} If no part is an expression
  */
 export function joinExpressionParts(
