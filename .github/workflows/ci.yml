@@ -5,11 +5,6 @@ on:
     branches: [main]
   pull_request:
   workflow_dispatch:
-    inputs:
-      e2e_target:
-        description: Run the e2e against this running stack (an origin, or the name of a file in e2e/targets) instead of building one
-        type: string
-        default: ''
 
 permissions:
   contents: read
@@ -116,26 +111,14 @@ jobs:
         run: pnpm test
       - name: Build
         run: pnpm build
-      - name: Upload dist
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: dist
-          path: dist
-          retention-days: 1
 
   # Real browser end-to-end: mount the SHIPPED artifact in a bare Vite page (no
   # host framework) and drive it through the real wasm worker.
   e2e:
-    needs: [changes, verify]
+    needs: changes
     if: ${{ needs.changes.outputs.version_only != 'true' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 10
-    env:
-      # The e2e target: set the TAI_E2E_TARGET repository variable (or pass e2e_target on a
-      # manual run) to point the tests at a running stack. This suite drives its own fixture
-      # page, so with a target set every test skips; the job builds the library and lints the
-      # e2e project either way.
-      TAI_E2E_TARGET: ${{ inputs.e2e_target || vars.TAI_E2E_TARGET }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
