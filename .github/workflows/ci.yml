@@ -5,18 +5,18 @@ on:
     branches: [main]
   pull_request:
   workflow_dispatch:
-    inputs:
-      e2e_target:
-        description: Run the e2e against this running stack (an origin, or the name of a file in e2e/targets) instead of building one
-        type: string
-        default: ''
 
 permissions:
   contents: read
 
+# A newer push to a pull request replaces its run; every run on main runs to its end.
 concurrency:
-  group: ci-${{ github.ref }}
+  group: ${{ github.workflow }}-${{ github.ref }}${{ github.ref == 'refs/heads/main' && format('-{0}', github.run_id) || '' }}
   cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash
 
 jobs:
   # Classify the push/PR as a version-only bump (a release-please train branch, or
@@ -24,9 +24,10 @@ jobs:
   # version fields of package manifests). The heavy browser e2e lane gates on this
   # output so a release train and the version-bump merge to main do not re-run it
   # for a change that alters no shipped code. Fail-safe: any case it cannot classify
-  # leaves version_only=false, so the heavy lane runs.
+  # leaves version_only=false, so the heavy lane runs, or fails this job.
   changes:
     runs-on: ubuntu-24.04
+    timeout-minutes: 10
     outputs:
       version_only: ${{ steps.classify.outputs.version_only }}
     steps:
@@ -36,7 +37,8 @@ jobs:
       - id: classify
         env:
           EVENT_NAME: ${{ github.event_name }}
-          HEAD_REF: ${{ github.head_ref }}
+          # Empty on a pull request from a fork: its branch may have any name.
+          HEAD_REF: ${{ github.event.pull_request.head.repo.full_name == github.repository && github.head_ref || '' }}
           PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
           PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
           PUSH_BEFORE: ${{ github.event.before }}
@@ -60,7 +62,8 @@ jobs:
           if [[ -z "${base}" || "${base}" =~ ^0+$ ]]; then emit false; exit 0; fi
           if ! git rev-parse -q --verify "${base}^{commit}" >/dev/null; then emit false; exit 0; fi
 
-          mapfile -t files < <(git diff --name-only "${base}" "${head}")
+          # A rename is listed as both its names, so the file that went is seen.
+          mapfile -t files < <(git diff --no-renames --name-only "${base}" "${head}")
           if [[ ${#files[@]} -eq 0 ]]; then emit false; exit 0; fi
 
           version_only=true
@@ -68,16 +71,21 @@ jobs:
             [[ -z "${f}" ]] && continue
             case "${f}" in
               CHANGELOG.md|*/CHANGELOG.md|.release-please-manifest.json) continue ;;
+              package.json|*/package.json) ;;
+              *) version_only=false; break ;;
             esac
-            # Every added/removed content line in this file must be a version stamp.
+            # Every added/removed content line in this file must be a version stamp, and there
+            # must be one: a binary file shows none. A file that is new, gone or has another
+            # mode is a change of its own.
+            diff="$(git diff --unified=0 "${base}" "${head}" -- "${f}")"
+            # The changed lines stand after the file's header, which ends at the first @@.
+            lines="$(sed '1,/^@@/d' <<<"${diff}" | grep -E '^[+-]' || true)"
+            if [[ -z "${lines}" ]] || grep -Eq '^(old|new file|deleted file) mode ' <<<"${diff}"; then version_only=false; break; fi
             while IFS= read -r line; do
               content="${line:1}"
-              if printf '%s' "${content}" | grep -Eq '^[[:space:]]*version[[:space:]]*=[[:space:]]*"[^"]*"[[:space:]]*$'; then continue; fi
-              if printf '%s' "${content}" | grep -Eq '^[[:space:]]*(version|appVersion)[[:space:]]*:'; then continue; fi
               if printf '%s' "${content}" | grep -Eq '^[[:space:]]*"version"[[:space:]]*:[[:space:]]*"[^"]*",?[[:space:]]*$'; then continue; fi
-              case "${content}" in *x-release-please-version*) continue ;; esac
               version_only=false; break
-            done < <(git diff --unified=0 "${base}" "${head}" -- "${f}" | grep -E '^[+-]' | grep -Ev '^(\+\+\+|---)' || true)
+            done <<<"${lines}"
             [[ "${version_only}" == false ]] && break
           done
 
@@ -88,6 +96,7 @@ jobs:
   # relative-URL assertions.
   verify:
     runs-on: ubuntu-24.04
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
@@ -109,25 +118,14 @@ jobs:
         run: pnpm test
       - name: Build
         run: pnpm build
-      - name: Upload dist
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: dist
-          path: dist
-          retention-days: 1
 
   # Real browser end-to-end: mount the SHIPPED artifact in a bare Vite page (no
   # host framework) and drive it through the real wasm worker.
   e2e:
-    needs: [changes, verify]
+    needs: changes
     if: ${{ needs.changes.outputs.version_only != 'true' }}
     runs-on: ubuntu-24.04
-    env:
-      # The e2e target: set the TAI_E2E_TARGET repository variable (or pass e2e_target on a
-      # manual run) to point the tests at a running stack. This suite drives its own fixture
-      # page, so with a target set every test skips; the job builds the library and lints the
-      # e2e project either way.
-      TAI_E2E_TARGET: ${{ inputs.e2e_target || vars.TAI_E2E_TARGET }}
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
@@ -172,3 +170,22 @@ jobs:
           name: playwright-report
           path: e2e/playwright-report
           retention-days: 7
+
+  # The one required status: red unless every other job passed.
+  ci-ok:
+    needs: [changes, verify, e2e]
+    if: always()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Every job passed
+        env:
+          NEEDS: ${{ toJSON(needs) }}
+          # The jobs whose own condition may skip them.
+          MAY_SKIP: '["e2e"]'
+        run: |
+          jq -r 'to_entries[] | "\(.value.result)\t\(.key)"' <<<"$NEEDS"
+          jq -e --argjson may_skip "$MAY_SKIP" \
+            'all(to_entries[]; .value.result == "success"
+              or (.value.result == "skipped" and (.key | IN($may_skip[]))))' <<<"$NEEDS" >/dev/null \
+            || { echo "::error::a job failed, was cancelled, or was skipped without leave"; exit 1; }

@@ -15,6 +15,7 @@ concurrency:
 jobs:
   release-please:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     permissions:
       contents: write # push the release PR branch; create the tag + GitHub Release
       pull-requests: write # open and update the release PR
