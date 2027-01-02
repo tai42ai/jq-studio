@@ -2,19 +2,15 @@
  * @fileoverview The pipe chain an operator reads as one operand.
  */
 
-import { JQHandleIdPrefix } from '../../../../enums';
 import { type JQEdge, type JQNode } from '../../../../types';
+import { isOperatorOperandHandle } from '../../../connection-rules';
 import { type ConversionContext } from '../types';
 import { classifyEdge } from './edge-classifier';
 import { edgeTargetNode, enterChainNode } from './validators';
 
 /** Reports whether an edge leaves a node through an operator operand handle. */
 export function isOperatorOperandEdge(edge: JQEdge): boolean {
-  const handle = edge.sourceHandle ?? '';
-  return (
-    handle.startsWith(JQHandleIdPrefix.OperatorLeft) ||
-    handle.startsWith(JQHandleIdPrefix.OperatorRight)
-  );
+  return isOperatorOperandHandle(edge.sourceHandle ?? '');
 }
 
 /**

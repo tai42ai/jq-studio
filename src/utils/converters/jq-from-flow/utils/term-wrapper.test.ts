@@ -1,23 +1,7 @@
 // @vitest-environment node
 /**
- * @fileoverview Tests for the wrapping rule and the guard on a chain expression's
- * first line.
- *
- * `joinExpressionParts` rejects a chain of comments only wherever a chain is
- * built, so no expression reaching `firstExpressionLine` is made of comments —
- * the guard is exercised against the function directly. Answering with an empty
- * line instead would hand {@link asTerm}'s keyword test a head no expression has,
- * and the wrapping rule would read the wrong answer off it in silence.
- *
- * The wrapping rule asks whether an expression carries a `|` outside every
- * bracket, string literal and comment. Text a comment or a string literal holds
- * is jq's to read as data, not as code, so the bracket count has to skip both —
- * a stray `(` or `"` inside one otherwise hides the pipe that follows it and the
- * expression goes into its position unparenthesised. Each case here asserts the
- * generated text and then compiles and runs it through the real jq WASM runtime.
- *
- * A count driven below zero can answer nothing, so the rule is asserted against
- * {@link asTerm} directly there: the answer it gives is the one that wraps.
+ * @fileoverview Tests for the rule that parenthesises an expression as one term,
+ * and for the first-line read it stands on.
  */
 
 import { describe, expect, it } from 'vitest';
@@ -71,7 +55,7 @@ describe('The wrapping rule reading past comments and string literals', () => {
     // A Comment node's text is the flow author's, so it may hold anything. Counted as
     // code, the `(` opens a bracket and the `"` opens a string that never closes, and
     // the `| length` that follows lands inside both — the field value would go in
-    // unparenthesised, and jq reads a bare pipe in a field value as a syntax error.
+    // unparenthesised.
     const nodes = [
       createStartNode(),
       objK('obj'),

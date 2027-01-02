@@ -9,6 +9,7 @@
 
 import { JQHandleIdPrefix, JQNodeType, ValueType } from '../../../../enums';
 import { type JQEdge, type JQNode } from '../../../../types';
+import { isOperatorOperandHandle } from '../../../connection-rules';
 import { LAYOUT_CONFIG } from '../constants';
 import { type EdgeKind, type LayoutContext } from './types';
 
@@ -29,11 +30,8 @@ function classifyEdge(edge: JQEdge): EdgeKind {
     return 'start-flow';
   }
 
-  // Operator edges: anything targeting operator-left or operator-right
-  if (
-    tgt.startsWith(JQHandleIdPrefix.OperatorLeft) ||
-    tgt.startsWith(JQHandleIdPrefix.OperatorRight)
-  ) {
+  // Operator edges: anything targeting an operand handle
+  if (isOperatorOperandHandle(tgt)) {
     return 'operator';
   }
 

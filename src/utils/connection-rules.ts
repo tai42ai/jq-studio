@@ -15,8 +15,18 @@ export const PIPELINE_NODE_TYPES: JQNodeType[] = [
   JQNodeType.TryCatch,
 ];
 
+/** The handles an operator reads its operands through. */
+export const OPERATOR_OPERAND_HANDLES: JQHandleIdPrefix[] = [
+  JQHandleIdPrefix.OperatorLeft,
+  JQHandleIdPrefix.OperatorRight,
+];
+
 const startsWithAny = (value: string, prefixes: string[]): boolean =>
   prefixes.some((prefix) => value.startsWith(prefix));
+
+/** Whether a handle id is an operand handle, bare or suffixed with a node id. */
+export const isOperatorOperandHandle = (handleId: string): boolean =>
+  startsWithAny(handleId, OPERATOR_OPERAND_HANDLES);
 
 /**
  * The handle kinds that carry a connection rule. `other` covers the plain pipe
@@ -56,9 +66,7 @@ export const classifyHandle = (handleId: string | null): HandleKind => {
   if (([JQHandleIdPrefix.Try, JQHandleIdPrefix.Catch] as string[]).includes(handleId)) {
     return 'tryCatch';
   }
-  if (startsWithAny(handleId, [JQHandleIdPrefix.OperatorLeft, JQHandleIdPrefix.OperatorRight])) {
-    return 'operatorOperand';
-  }
+  if (isOperatorOperandHandle(handleId)) return 'operatorOperand';
   if (handleId.startsWith(`${JQHandleIdPrefix.Logic}:`)) return 'logic';
   if (handleId === (JQHandleIdPrefix.Flow as string)) return 'flow';
   if (handleId === (JQHandleIdPrefix.Functions as string)) return 'functions';
@@ -67,8 +75,7 @@ export const classifyHandle = (handleId: string | null): HandleKind => {
 
 /** A handle id that is an operator node's own `a`/`b` operand slot (exact, unsuffixed). */
 export const isOperatorSlotHandle = (handleId: string): boolean =>
-  handleId === (JQHandleIdPrefix.OperatorLeft as string) ||
-  handleId === (JQHandleIdPrefix.OperatorRight as string);
+  (OPERATOR_OPERAND_HANDLES as string[]).includes(handleId);
 
 /**
  * The target node types a source handle accepts, keyed by handle kind. Only the
@@ -189,6 +196,7 @@ export const isSourceHandleId = (handleId: string): boolean =>
       JQHandleIdPrefix.Catch,
     ] as string[]
   ).includes(handleId) ||
+  isOperatorOperandHandle(handleId) ||
   startsWithAny(handleId, [
     `${JQHandleIdPrefix.Logic}:`,
     `${JQHandleIdPrefix.Param}:`,
@@ -196,21 +204,14 @@ export const isSourceHandleId = (handleId: string): boolean =>
     `${JQHandleIdPrefix.Field}:`,
     `${JQHandleIdPrefix.If}:`,
     `${JQHandleIdPrefix.Then}:`,
-    JQHandleIdPrefix.OperatorLeft,
-    JQHandleIdPrefix.OperatorRight,
     `${JQHandleIdPrefix.Root}:`,
   ]);
 
 /** Whether a handle id reads as a TARGET endpoint of a would-be connection. */
 export const isTargetHandleId = (handleId: string): boolean =>
   handleId.includes('target') ||
-  (
-    [
-      JQHandleIdPrefix.Top,
-      JQHandleIdPrefix.OperatorLeft,
-      JQHandleIdPrefix.OperatorRight,
-    ] as string[]
-  ).includes(handleId);
+  handleId === (JQHandleIdPrefix.Top as string) ||
+  isOperatorSlotHandle(handleId);
 
 /**
  * Whether a source handle may fan out to more than one wire. Every jq source

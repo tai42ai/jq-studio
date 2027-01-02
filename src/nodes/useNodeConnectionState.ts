@@ -10,6 +10,7 @@ import { useEdges } from '@xyflow/react';
 import { useMemo } from 'react';
 
 import { JQHandleIdPrefix } from '../enums';
+import { isOperatorOperandHandle } from '../utils/connection-rules';
 
 /**
  * Analyzes edges to determine the connection state of a node.
@@ -46,13 +47,9 @@ export function useNodeConnectionState(nodeId: string) {
     );
   }, [nodeId, edges]);
 
-  const hasRightOperatorConnection = useMemo(() => {
-    return edges.some(
-      (e) => e.source === nodeId && e.sourceHandle?.startsWith(JQHandleIdPrefix.OperatorRight),
-    );
+  const hasOperatorConnection = useMemo(() => {
+    return edges.some((e) => e.source === nodeId && isOperatorOperandHandle(e.sourceHandle ?? ''));
   }, [nodeId, edges]);
-
-  const hasOperatorConnection = hasLeftOperatorConnection || hasRightOperatorConnection;
 
   const hasBottomConnection = useMemo(() => {
     return edges.some(

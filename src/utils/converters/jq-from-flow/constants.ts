@@ -3,6 +3,7 @@
  */
 
 import { JQHandleIdPrefix } from '../../../enums';
+import { OPERATOR_OPERAND_HANDLES } from '../../connection-rules';
 
 /**
  * Maximum number of nodes a graph may hold.
@@ -29,8 +30,7 @@ export const SIDE_HANDLE_PREFIXES = [
   JQHandleIdPrefix.Field,
   JQHandleIdPrefix.If,
   JQHandleIdPrefix.Then,
-  JQHandleIdPrefix.OperatorLeft,
-  JQHandleIdPrefix.OperatorRight,
+  ...OPERATOR_OPERAND_HANDLES,
   JQHandleIdPrefix.Root,
   JQHandleIdPrefix.Try,
   JQHandleIdPrefix.Catch,
