@@ -106,12 +106,12 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - name: Lint the package
-        uses: tai42ai/tai42-lint/.github/actions/lint@v0.1.0
+        uses: tai42ai/tai42-lint/.github/actions/lint@v0.2.0
         with:
           run: typescript
       - name: Lint the repository
         if: ${{ !cancelled() }}
-        uses: tai42ai/tai42-lint/.github/actions/lint@v0.1.0
+        uses: tai42ai/tai42-lint/.github/actions/lint@v0.2.0
         with:
           run: repo
       - name: Test
@@ -141,7 +141,7 @@ jobs:
         working-directory: e2e
         run: pnpm install --frozen-lockfile
       - name: Lint the e2e project
-        uses: tai42ai/tai42-lint/.github/actions/lint@v0.1.0
+        uses: tai42ai/tai42-lint/.github/actions/lint@v0.2.0
         with:
           run: typescript
           directory: e2e
