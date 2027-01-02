@@ -1,10 +1,5 @@
 /**
- * @fileoverview Variable creation logic for expression chain nodes.
- * Extracted to a utility to avoid circular dependencies between
- * expression-builder and generators.
- *
- * Variable creation is name-based: nodes with a name create variables,
- * nodes without a name just pass their expression through the pipeline.
+ * @fileoverview The rule for which nodes bind their value to a jq variable.
  */
 
 import { JQNodeType } from '../../../../enums';
